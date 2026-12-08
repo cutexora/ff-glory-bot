@@ -1,0 +1,41 @@
+name: Fix IND Region
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Restore state
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: python scripts/restore_state.py
+      - name: Fix region
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          GEN_PROXY: https://203.25.108.77:443
+          GLORY_PROXY: http://117.240.151.205:8080
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/fix_ind_region.py
+      - name: Save state
+        if: ${{ always() }}
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: python scripts/save_state.py || true
+      - name: Persist state
+        if: ${{ always() }}
+        run: bash scripts/persist.sh || true
