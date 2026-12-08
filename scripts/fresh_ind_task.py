@@ -56,8 +56,11 @@ async def main() -> int:
             region = str(ad.get("region") or "?").upper()
             print(f"login {idx}/4 uid={uid} region={region} member={clan_id == GUILD_ID}")
             acc["jwt"] = ad.get("token", acc.get("jwt", ""))
-            acc["url"] = ad.get("server_url") or acc.get("url")
-            acc["region"] = region
+            if region == REGION:
+                acc["url"] = ad.get("server_url") or acc.get("url")
+                acc["region"] = REGION
+            else:
+                print(f"region_mismatch {idx}/4 requested={REGION} got={region}")
             ready += 1
             if clan_id != GUILD_ID:
                 ok = await nggl.join_clan(ad["token"], GUILD_ID)

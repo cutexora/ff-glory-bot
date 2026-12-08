@@ -31,9 +31,9 @@ jobs:
         run: |
           set +e
           for pair in \
-            "https://203.25.108.77:443|http://20.235.56.94:8080" \
-            "https://3.109.65.43:443|http://20.235.56.94:8080" \
-            "https://34.93.103.38:443|http://20.235.56.94:8080"; do
+            "https://203.25.108.77:443|http://117.240.151.205:8080" \
+            "https://3.109.65.43:443|http://117.240.151.205:8080" \
+            "https://203.25.108.77:443|http://45.112.52.26:8080"; do
             gen_proxy="${pair%%|*}"
             login_proxy="${pair##*|}"
             echo "trying_gen_proxy=$gen_proxy login_proxy=$login_proxy"
