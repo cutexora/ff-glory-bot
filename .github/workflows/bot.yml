@@ -43,6 +43,7 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           ADMIN_ID: ${{ secrets.ADMIN_ID }}
           STATE_KEY: ${{ secrets.STATE_KEY }}
+          GLORY_PROXY: "http://20.235.56.94:8080"
           RUN_MS: "20400000"
           PYTHONUNBUFFERED: "1"
         run: |

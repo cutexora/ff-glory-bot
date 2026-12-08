@@ -30,15 +30,21 @@ jobs:
           PYTHONUNBUFFERED: "1"
         run: |
           set +e
-          for proxy in             "http://20.235.56.94:8080"             "https://203.25.108.77:443"             "https://3.109.65.43:443"             "https://34.93.103.38:443"             "https://52.66.121.218:443"             "https://65.0.68.234:443"; do
-            echo "trying_proxy=$proxy"
-            GLORY_PROXY="$proxy" HTTP_PROXY="$proxy" HTTPS_PROXY="$proxy"               timeout 480 python scripts/fresh_ind_task.py
+          for pair in \
+            "https://203.25.108.77:443|http://20.235.56.94:8080" \
+            "https://3.109.65.43:443|http://20.235.56.94:8080" \
+            "https://34.93.103.38:443|http://20.235.56.94:8080"; do
+            gen_proxy="${pair%%|*}"
+            login_proxy="${pair##*|}"
+            echo "trying_gen_proxy=$gen_proxy login_proxy=$login_proxy"
+            GEN_PROXY="$gen_proxy" GLORY_PROXY="$login_proxy" \
+              timeout 480 python scripts/fresh_ind_task.py
             rc=$?
             if [ "$rc" -eq 0 ]; then
-              echo "fresh_squad_ok proxy=$proxy"
+              echo "fresh_squad_ok gen_proxy=$gen_proxy login_proxy=$login_proxy"
               exit 0
             fi
-            echo "fresh_attempt_failed rc=$rc proxy=$proxy"
+            echo "fresh_attempt_failed rc=$rc gen_proxy=$gen_proxy login_proxy=$login_proxy"
           done
           exit 1
       - name: Save state
