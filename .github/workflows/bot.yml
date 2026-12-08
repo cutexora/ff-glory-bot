@@ -38,21 +38,6 @@ jobs:
           STATE_KEY: ${{ secrets.STATE_KEY }}
         run: python scripts/restore_state.py
 
-      - name: Write seed accounts
-        env:
-          SEED_ACCOUNTS_JSON: ${{ secrets.SEED_ACCOUNTS_JSON }}
-        run: |
-          python - <<'PY'
-          import json, os
-          raw = os.environ.get("SEED_ACCOUNTS_JSON", "").strip()
-          if not raw:
-              raise SystemExit("SEED_ACCOUNTS_JSON is missing")
-          data = json.loads(raw)
-          with open("engine/seed_accounts.json", "w", encoding="utf-8") as f:
-              json.dump(data, f)
-          print("Seed accounts written:", len(data) if isinstance(data, list) else "groups")
-          PY
-
       - name: Run Telegram bot
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}

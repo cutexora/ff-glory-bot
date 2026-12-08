@@ -430,7 +430,7 @@
         <div class="pill bg-indigo-50 text-indigo-700 border border-indigo-100"> <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 badge-pulse"></span> Admin access</div>
       </div>
 
-      <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="glass-card stat-card rounded-2xl p-5">
           <div class="flex items-center justify-between mb-3">
             <span class="kpi-label">Active Bots</span>
@@ -454,14 +454,6 @@
           </div>
           <div class="text-3xl font-extrabold text-emerald-600" id="adm-total-glory">0</div>
           <p class="text-[11px] text-slate-400 font-semibold mt-2">Verified farm points</p>
-        </div>
-        <div class="glass-card stat-card rounded-2xl p-5">
-          <div class="flex items-center justify-between mb-3">
-            <span class="kpi-label">Server RAM</span>
-            <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i data-lucide="cpu" class="w-4 h-4"></i></div>
-          </div>
-          <div class="text-3xl font-extrabold text-slate-900" id="adm-ram-usage">-- MB</div>
-          <p class="text-[11px] text-slate-400 font-semibold mt-2" id="adm-cpu-usage">CPU: --%</p>
         </div>
       </div>
 
@@ -526,44 +518,12 @@
       </div>
 
       <div class="glass-card rounded-3xl p-6">
-        <div class="flex items-start gap-3 mb-5">
-          <div class="w-11 h-11 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center border border-violet-100"><i data-lucide="ticket-percent" class="w-5 h-5"></i></div>
-          <div>
-            <h3 class="section-title">Bulk Coupon Generator</h3>
-            <p class="section-sub">Generate batches of redemption cards for sales, gifts or promotions</p>
-          </div>
-        </div>
-        <form onsubmit="handleBulkGenerateCoupons(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-          <div>
-            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">Count</label>
-            <input type="number" id="bulk-count" value="10" min="1" max="100" class="input-field">
-          </div>
-          <div>
-            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">Points Each</label>
-            <input type="number" id="bulk-points" value="5" min="1" max="1000" class="input-field">
-          </div>
-          <div>
-            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">Prefix</label>
-            <input type="text" id="bulk-prefix" value="GLORY" class="input-field uppercase">
-          </div>
-          <button type="submit" class="btn-primary w-full py-3.5 rounded-2xl font-extrabold text-sm">Generate Batch</button>
-        </form>
-        <div id="bulk-results-box" class="hidden mt-5 pt-5 border-t border-slate-100">
-          <div class="flex items-center justify-between gap-3 mb-3">
-            <span class="text-sm font-extrabold text-slate-700">Generated Codes (<span id="bulk-generated-count">0</span>)</span>
-            <button onclick="copyAllBulkCodes()" class="text-sm font-extrabold text-indigo-600 hover:text-indigo-700">Copy All</button>
-          </div>
-          <textarea id="bulk-codes-area" readonly rows="5" class="w-full font-mono text-xs p-4 bg-slate-50 rounded-2xl border border-slate-200 outline-none"></textarea>
-        </div>
-      </div>
-
-      <div class="glass-card rounded-3xl p-6">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
           <div class="flex items-start gap-3">
             <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center border border-slate-200"><i data-lucide="users-round" class="w-5 h-5"></i></div>
             <div>
-              <h3 class="section-title">Users & Token Wallets</h3>
-              <p class="section-sub">Manage balances, passwords, and access</p>
+              <h3 class="section-title">Users & Access</h3>
+              <p class="section-sub">Manage passwords and access</p>
             </div>
           </div>
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -571,20 +531,15 @@
               <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><i data-lucide="search" class="w-4 h-4"></i></span>
               <input type="text" id="admin-user-search" oninput="adminFilterUsers()" placeholder="Search user..." class="input-field pl-10 py-2.5 w-full sm:w-56">
             </div>
-            <button onclick="adminResetAllTokens()" class="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-extrabold rounded-xl border border-rose-200 transition whitespace-nowrap">
-              Reset All to 0
-            </button>
           </div>
         </div>
         <div class="table-wrap rounded-2xl border border-slate-200">
-          <table class="w-full text-left text-sm min-w-[980px]">
+          <table class="w-full text-left text-sm min-w-[560px]">
             <thead class="bg-slate-50/80">
               <tr class="border-b border-slate-200 text-slate-500 text-[11px] font-extrabold uppercase tracking-wider">
                 <th class="py-3.5 px-4">UID</th>
                 <th class="py-3.5 px-4">Username</th>
                 <th class="py-3.5 px-4">Role</th>
-                <th class="py-3.5 px-4">Tokens</th>
-                <th class="py-3.5 px-4">Quick Adjust</th>
                 <th class="py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
@@ -1331,9 +1286,6 @@
             document.getElementById('adm-active-bots').innerText = data.active_bots ?? 0;
             document.getElementById('adm-active-squads').innerText = data.active_squads ?? 0;
             document.getElementById('adm-total-glory').innerText = '+' + (data.total_glory_farmed ?? 0);
-            const ram = data.system_ram_mb || {};
-            document.getElementById('adm-ram-usage').innerText = (ram.used ?? '--') + ' MB';
-            document.getElementById('adm-cpu-usage').innerText = 'CPU: ' + (data.system_cpu_percent ?? '--') + '%';
             renderAdminGuildsTable(data.guilds_boosted || []);
             renderAdminMasterSquadsTable(data.active_tasks || []);
           }
@@ -1402,7 +1354,7 @@
     function renderAdminUsersTable(users) {
       const tbody = document.getElementById('admin-users-table');
       if (!users.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-10 text-slate-400 text-sm">No matching users found</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center py-10 text-slate-400 text-sm">No matching users found</td></tr>';
         return;
       }
       tbody.innerHTML = users.map(u => `
@@ -1412,23 +1364,9 @@
           <td class="py-3.5 px-4">
             <span class="inline-flex px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase ${u.role === 'admin' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}">${escapeHtml(u.role)}</span>
           </td>
-          <td class="py-3.5 px-4 font-extrabold text-slate-900 text-base">${Number(u.tokens ?? 0)}</td>
-          <td class="py-3.5 px-4">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button onclick="adminAdjustTokens(${Number(u.id)}, 1)" class="px-2 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-extrabold rounded-lg border border-emerald-100">+1</button>
-              <button onclick="adminAdjustTokens(${Number(u.id)}, 5)" class="px-2 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-extrabold rounded-lg border border-emerald-100">+5</button>
-              <button onclick="adminAdjustTokens(${Number(u.id)}, 10)" class="px-2 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-extrabold rounded-lg border border-emerald-100">+10</button>
-              <span class="text-slate-300 mx-0.5">|</span>
-              <button onclick="adminAdjustTokens(${Number(u.id)}, -1)" class="px-2 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-extrabold rounded-lg border border-amber-100">-1</button>
-              <button onclick="adminAdjustTokens(${Number(u.id)}, -5)" class="px-2 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-extrabold rounded-lg border border-amber-100">-5</button>
-            </div>
-          </td>
           <td class="py-3.5 px-4">
             <div class="flex items-center justify-end gap-1.5 flex-wrap">
-              <button onclick="adminCustomAdjustPrompt(${Number(u.id)}, '${escapeHtml(u.username)}')" class="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold rounded-lg">Custom</button>
-              <button onclick="adminSetTokensPrompt(${Number(u.id)}, '${escapeHtml(u.username)}')" class="px-2.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-extrabold rounded-lg border border-indigo-100">Set</button>
               <button onclick="adminResetPasswordPrompt(${Number(u.id)}, '${escapeHtml(u.username)}')" class="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold rounded-lg">Pwd</button>
-              ${u.role !== 'admin' ? `<button onclick="adminDeleteUser(${Number(u.id)})" class="px-2.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-extrabold rounded-lg border border-rose-100">Delete</button>` : ''}
             </div>
           </td>
         </tr>`).join('');
@@ -1441,71 +1379,12 @@
       renderAdminUsersTable(filtered);
     }
 
-    async function adminAdjustTokens(userId, delta) {
-      try { await apiFetch('/api/admin/user/' + userId + '/tokens', { method: 'POST', body: JSON.stringify({ delta }) }); showToast(`Tokens ${delta > 0 ? '+' : ''}${delta} applied.`, 'success'); loadAdminData(); }
-      catch (err) { showToast(err.message || 'Adjust failed', 'error'); }
-    }
-
-    function adminCustomAdjustPrompt(userId, username) {
-      const val = prompt(`Enter points to add (+) or deduct (-) for ${username}:`, '10');
-      if (val === null) return;
-      const num = parseInt(val, 10);
-      if (Number.isNaN(num) || num === 0) { showToast('Invalid number.', 'error'); return; }
-      adminAdjustTokens(userId, num);
-    }
-
-    async function adminSetTokensPrompt(userId, username) {
-      const val = prompt(`Set exact token balance for ${username}:`, '0');
-      if (val === null) return;
-      const num = parseInt(val, 10);
-      if (Number.isNaN(num) || num < 0) { showToast('Invalid number.', 'error'); return; }
-      try { await apiFetch('/api/admin/user/' + userId + '/set-tokens', { method: 'POST', body: JSON.stringify({ tokens: num }) }); showToast('Token balance updated.', 'success'); loadAdminData(); }
-      catch (err) { showToast(err.message || 'Set failed', 'error'); }
-    }
-
     async function adminResetPasswordPrompt(userId, username) {
       const newPass = prompt(`Enter new password for ${username}:`);
       if (newPass === null) return;
       if (newPass.trim().length < 4) { showToast('Password must be at least 4 chars.', 'error'); return; }
       try { const data = await apiFetch('/api/admin/user/' + userId + '/reset-password', { method: 'POST', body: JSON.stringify({ new_password: newPass.trim() }) }); showToast(data.message || 'Password reset.', 'success'); }
       catch (err) { showToast(err.message || 'Password reset failed', 'error'); }
-    }
-
-    async function adminResetAllTokens() {
-      if (!confirm('Reset ALL non-admin users to 0 tokens?')) return;
-      try { const data = await apiFetch('/api/admin/reset-all-tokens', { method: 'POST' }); showToast(data.message || 'All tokens reset.', 'success'); loadAdminData(); }
-      catch (err) { showToast(err.message || 'Reset failed', 'error'); }
-    }
-
-    async function adminDeleteUser(userId) {
-      if (!confirm('Permanently delete user ID ' + userId + '?')) return;
-      try { await apiFetch('/api/admin/user/' + userId, { method: 'DELETE' }); showToast('User deleted.', 'success'); loadAdminData(); }
-      catch (err) { showToast(err.message || 'Delete failed', 'error'); }
-    }
-
-    async function handleBulkGenerateCoupons(e) {
-      e.preventDefault();
-      const btn = e.target.querySelector('button[type="submit"]');
-      const count = parseInt(document.getElementById('bulk-count').value, 10);
-      const points_each = parseInt(document.getElementById('bulk-points').value, 10);
-      const prefix = document.getElementById('bulk-prefix').value.trim();
-      try {
-        setBtnLoading(btn, true, 'Generating...');
-        const data = await apiFetch('/api/admin/coupons/bulk-generate', { method: 'POST', body: JSON.stringify({ count, points_each, prefix }) });
-        const codes = (data.coupons || []).map(c => c.code).join('\n');
-        document.getElementById('bulk-results-box').classList.remove('hidden');
-        document.getElementById('bulk-generated-count').innerText = data.count || (data.coupons || []).length;
-        document.getElementById('bulk-codes-area').value = codes;
-        showToast('Bulk coupons generated.', 'success');
-      } catch (err) { showToast(err.message || 'Bulk generate failed', 'error'); }
-      finally { setBtnLoading(btn, false); }
-    }
-
-    async function copyAllBulkCodes() {
-      const txt = document.getElementById('bulk-codes-area').value;
-      if (!txt.trim()) return;
-      try { await navigator.clipboard.writeText(txt); showToast('All codes copied.', 'success'); }
-      catch { showToast('Copy failed.', 'error'); }
     }
 
     let isPolling = false;

@@ -58,7 +58,7 @@ app.add_middleware(
 )
 
 # Serve static files
-STATIC_DIR = ROOT / "static"
+STATIC_DIR = ROOT.parent / "static"
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 

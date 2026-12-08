@@ -1,8 +1,11 @@
-# Python - telegram_runner.py - Telegram control surface for the Glory engine.
+#!/usr/bin/env python3
+# Python - telegram_runner.py - Telegram command surface for the Glory engine.
+
 """Run the Glory squad engine and control it from Telegram.
 
-The engine is intentionally run in-process: squad state is kept in SQLite and
-the Telegram handlers can start, inspect, and stop the same asyncio tasks.
+Telegram identity is the only login. Each Telegram user gets a local engine user
+keyed by Telegram ID. Squads generate fresh Garena accounts through the engine
+instead of loading seed accounts.
 """
 
 import asyncio
@@ -17,11 +20,14 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from telegram import Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import (
     Application,
+    CallbackQueryHandler,
     CommandHandler,
     ContextTypes,
+    MessageHandler,
+    filters,
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -44,6 +50,23 @@ try:
 except Exception:
     pass
 
+SERVERS = [
+    ("IND", "🇮🇳 India"),
+    ("BR", "🇧🇷 Brazil"),
+    ("US", "🇺🇸 North America"),
+    ("ID", "🇮🇩 Indonesia"),
+    ("TH", "🇹🇭 Thailand"),
+    ("ME", "🇸🇦 Middle East"),
+    ("EUROPE", "🇪🇺 Europe"),
+    ("VN", "🇻🇳 Vietnam"),
+    ("BD", "🇧🇩 Bangladesh"),
+    ("PK", "🇵🇰 Pakistan"),
+]
+SERVER_CODES = {code for code, _ in SERVERS}
+
+RUN_MS = int(os.environ.get("RUN_MS", "0") or "0")
+PENDING_LAUNCH = {}
+
 
 def _env_ids(name="ADMIN_ID"):
     values = set()
@@ -55,30 +78,6 @@ def _env_ids(name="ADMIN_ID"):
 
 
 ADMIN_IDS = _env_ids()
-SEED_FILE = Path(os.environ.get("SEED_ACCOUNTS_FILE", str(ENGINE / "seed_accounts.json")))
-RUN_MS = int(os.environ.get("RUN_MS", "0") or "0")
-TASK_USER_ID = 0
-
-
-def _ensure_task_user():
-    """Create one local engine user for Telegram-launched squads."""
-    if not ADMIN_IDS:
-        return 0
-    telegram_id = sorted(ADMIN_IDS)[0]
-    username = f"tg_{telegram_id}"
-    conn = db.get_db()
-    try:
-        row = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
-        if row:
-            return int(row["id"])
-    finally:
-        conn.close()
-    user = db.create_user(username, secrets.token_hex(24), role="admin", initial_tokens=99999)
-    return int(user["id"]) if user else 0
-
-
-def _esc(value):
-    return html.escape(str(value or ""))
 
 
 def _is_admin(update: Update):
@@ -86,78 +85,87 @@ def _is_admin(update: Update):
     return bool(user and user.id in ADMIN_IDS)
 
 
-async def _deny(update: Update):
-    user = update.effective_user
-    await update.effective_message.reply_text(
-        "Admin only.\nYour Telegram ID: {}\nAdd it to the ADMIN_ID secret.".format(
-            user.id if user else "unknown"
-        )
-    )
+def _esc(value):
+    return html.escape(str(value or ""))
 
 
-def _load_seed_groups():
-    """Return a list of four-account seed squads from the JSON secret file."""
+def _parse_accounts(task):
     try:
-        raw = json.loads(SEED_FILE.read_text(encoding="utf-8"))
-    except Exception as exc:
-        log.warning("seed file unavailable: %s", exc)
+        accounts = json.loads(task.get("accounts_json") or "[]")
+        return accounts if isinstance(accounts, list) else []
+    except Exception:
         return []
 
-    groups = []
-    if isinstance(raw, dict) and isinstance(raw.get("groups"), list):
-        groups = raw["groups"]
-    elif isinstance(raw, list):
-        if raw and all(isinstance(x, list) for x in raw):
-            groups = raw
-        elif raw and all(isinstance(x, dict) for x in raw):
-            groups = [raw[i:i + 4] for i in range(0, len(raw), 4)]
 
-    cleaned = []
-    for group in groups:
-        if not isinstance(group, list):
-            continue
-        accounts = []
-        for item in group[:4]:
-            if not isinstance(item, dict):
-                continue
-            uid = str(item.get("uid") or "").strip()
-            password = item.get("password") or item.get("pass") or item.get("auth_password")
-            if not uid or not password:
-                continue
-            accounts.append({
-                "uid": uid,
-                "password": str(password),
-                "pass": str(password),
-                "name": item.get("name") or item.get("nickname") or f"GOJO_{uid[-4:]}",
-                "region": (item.get("region") or DEFAULT_CONFIG["region"]).upper(),
-                "platform": int(item.get("platform") or 4),
-                "slot": len(accounts) + 1,
-                "is_leader": len(accounts) == 0,
-            })
-        if len(accounts) == 4:
-            cleaned.append(accounts)
-    return cleaned
+def _find_user(username):
+    conn = db.get_db()
+    try:
+        row = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
 
 
-def _active_uids():
-    used = set()
-    for task in db.get_all_active_squad_tasks():
+def _ensure_user(update: Update):
+    tg_user = update.effective_user
+    if not tg_user:
+        return None
+    username = f"tg_{tg_user.id}"
+    user = _find_user(username)
+    if not user:
+        user = db.create_user(
+            username,
+            secrets.token_hex(24),
+            role="admin" if _is_admin(update) else "client",
+            initial_tokens=0,
+        )
+        user = dict(user) if user else None
+    elif _is_admin(update) and user.get("role") != "admin":
+        conn = db.get_db()
         try:
-            accounts = json.loads(task.get("accounts_json") or "[]")
-        except Exception:
-            accounts = []
-        for account in accounts:
-            if isinstance(account, dict) and account.get("uid"):
-                used.add(str(account["uid"]))
-    return used
+            conn.execute("UPDATE users SET role = 'admin' WHERE id = ?", (user["id"],))
+            conn.commit()
+        finally:
+            conn.close()
+        user["role"] = "admin"
+    return db.get_user_by_id(user["id"]) if user else None
 
 
-def _free_seed_group():
-    used = _active_uids()
-    for group in _load_seed_groups():
-        if not any(str(a["uid"]) in used for a in group):
-            return group
-    return None
+def _credit_text(update: Update, user):
+    if _is_admin(update) or (user and user.get("role") == "admin" and _is_admin(update)):
+        return "♾️Unlimited"
+    return str(int((user or {}).get("tokens") or 0))
+
+
+def _visible_tasks(update: Update):
+    if _is_admin(update):
+        return db.get_all_active_squad_tasks()
+    user = _ensure_user(update)
+    if not user:
+        return []
+    return [
+        task
+        for task in db.get_user_squad_tasks(user["id"])
+        if task.get("status") not in ("completed", "failed", "deleted", "cancelled")
+    ]
+
+
+def _task_summary(task, detailed=False):
+    tid = task.get("id")
+    live = squad_runner.TELEMETRY.get("running_tasks", {}).get(tid, {})
+    status = task.get("status") or "?"
+    guild = task.get("guild_name") or f"Guild #{task.get('guild_id', '?')}"
+    glory = int(task.get("glory_gained") or 0)
+    round_no = live.get("round", "-")
+    line = (
+        f"<b>#{tid}</b> <code>{_esc(status)}</code>\n"
+        f"  Guild: {_esc(guild)} (<code>{_esc(task.get('guild_id'))}</code>)\n"
+        f"  Region: {_esc(task.get('region'))} | Glory: <b>+{glory}</b> | Round: {_esc(round_no)}\n"
+        f"  Uptime: {_esc(_fmt_uptime(task))} | Accounts: {len(_parse_accounts(task))}"
+    )
+    if detailed:
+        line += f"\n  Last: <code>{_esc((task.get('log_message') or '')[-500:])}</code>"
+    return line
 
 
 def _fmt_uptime(task):
@@ -174,28 +182,10 @@ def _fmt_uptime(task):
     return f"{hours:02d}:{minutes:02d}:{secs:02d}"
 
 
-def _task_summary(task, detailed=False):
-    tid = task.get("id")
-    live = squad_runner.TELEMETRY.get("running_tasks", {}).get(tid, {})
-    status = task.get("status") or "?"
-    guild = task.get("guild_name") or f"Guild #{task.get('guild_id', '?')}"
-    glory = int(task.get("glory_gained") or 0)
-    round_no = live.get("round", "-")
-    line = (
-        f"<b>#{tid}</b> <code>{_esc(status)}</code>\n"
-        f"  Guild: {_esc(guild)} (<code>{_esc(task.get('guild_id'))}</code>)\n"
-        f"  Region: {_esc(task.get('region'))} | Glory: <b>+{glory}</b> | Round: {_esc(round_no)}\n"
-        f"  Uptime: {_esc(_fmt_uptime(task))} | Accounts: {len(json.loads(task.get('accounts_json') or '[]'))}"
-    )
-    if detailed:
-        line += f"\n  Last: <code>{_esc((task.get('log_message') or '')[-500:])}</code>"
-    return line
-
-
-def _status_text():
-    tasks = db.get_all_active_squad_tasks()
+def _status_text(update: Update):
+    tasks = _visible_tasks(update)
     total_glory = sum(int(t.get("glory_gained") or 0) for t in tasks)
-    total_bots = sum(len(json.loads(t.get("accounts_json") or "[]")) for t in tasks)
+    total_bots = sum(len(_parse_accounts(t)) for t in tasks)
     lines = [
         "<b>GLORY CONTROL</b>",
         f"Active squads: <b>{len(tasks)}</b>",
@@ -210,35 +200,54 @@ def _status_text():
     return "\n\n".join(lines)
 
 
-async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def _deny_admin(update: Update):
+    user = update.effective_user
     await update.effective_message.reply_text(
-        "Glory Control is online.\n\n"
-        "/status - live squads and glory\n"
-        "/launch - start a seeded squad\n"
-        "/stop &lt;id&gt; - stop and delete one squad\n"
-        "/stopall - stop and delete every active squad\n"
-        "/logs &lt;id&gt; - recent match logs\n"
-        "/seed - seed squad availability\n"
-        "/id - your Telegram ID\n"
-        "/help - all commands"
+        "Admin only.\nYour Telegram ID: {}\nAdd it to the ADMIN_ID secret.".format(
+            user.id if user else "unknown"
+        )
     )
 
 
+def _welcome_text(update: Update, user):
+    tg_user = update.effective_user
+    name = tg_user.full_name or tg_user.first_name or "User"
+    credit = _credit_text(update, user)
+    return (
+        "✅ 𝐖𝐄𝐋𝐂𝐎𝐌𝐄 𝐆𝐔𝐈𝐋𝐃 𝐆𝐋𝐎𝐑𝐘\n"
+        "❋━━━━━━━━━━━━━━━━━━❊\n\n"
+        f"👤 𝐍𝐚𝐦𝐞 : {_esc(name)}\n"
+        f"🆔 𝐔𝐬𝐞𝐫 𝐈𝐃 : <code>{tg_user.id}</code>\n"
+        f"💳 𝐂𝐫𝐞𝐝𝐢𝐭 : <b>{credit}</b>\n"
+        "🆘 𝐇𝐞𝐥𝐩 : /help\n\n"
+        "━━━━━━━━━━━━━━━━━━❊"
+    )
+
+
+async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    PENDING_LAUNCH.pop(update.effective_user.id, None)
+    user = _ensure_user(update)
+    await update.effective_message.reply_text(_welcome_text(update, user), parse_mode="HTML")
+
+
 async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = _ensure_user(update)
+    credit = _credit_text(update, user)
     await update.effective_message.reply_text(
         "<b>Commands</b>\n"
-        "/status - live squads and glory\n"
+        "/start - welcome and credit\n"
+        "/launch - pick server, guild ID, optional guild name\n"
+        "/launch ind 3057315045 - quick launch\n"
+        "/status - active squads and glory\n"
         "/squads - compact squad list\n"
-        "/launch [region] [guild_id] [guild_name] - start a seeded 4-bot squad\n"
-        "/stop &lt;id&gt; - stop and delete a squad\n"
-        "/stopall - stop all active squads\n"
-        "/logs &lt;id&gt; - last logs for a squad\n"
-        "/glory - total active glory\n"
-        "/seed - seed squad availability\n"
-        "/config - current default region and guild\n"
+        "/glory - active glory\n"
+        "/logs &lt;id&gt; - last logs for your squad\n"
+        "/stop &lt;id&gt; - stop one squad\n"
+        "/stopall - stop your active squads\n"
         "/id - your Telegram ID\n"
         "/ping - bot latency\n\n"
-        "Only the ADMIN_ID account can run control commands."
+        f"Your credit: <b>{credit}</b>",
+        parse_mode="HTML",
     )
 
 
@@ -260,15 +269,13 @@ async def ping_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def status_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not _is_admin(update):
-        return await _deny(update)
-    await update.effective_message.reply_text(_status_text(), parse_mode="HTML")
+    _ensure_user(update)
+    await update.effective_message.reply_text(_status_text(update), parse_mode="HTML")
 
 
 async def squads_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not _is_admin(update):
-        return await _deny(update)
-    tasks = db.get_all_active_squad_tasks()
+    _ensure_user(update)
+    tasks = _visible_tasks(update)
     if not tasks:
         return await update.effective_message.reply_text("No active squads.")
     text = "\n\n".join(_task_summary(t) for t in tasks[:20])
@@ -276,9 +283,8 @@ async def squads_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def glory_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not _is_admin(update):
-        return await _deny(update)
-    tasks = db.get_all_active_squad_tasks()
+    _ensure_user(update)
+    tasks = _visible_tasks(update)
     total = sum(int(t.get("glory_gained") or 0) for t in tasks)
     await update.effective_message.reply_text(
         f"Active glory: <b>+{total}</b>\nActive squads: <b>{len(tasks)}</b>",
@@ -286,21 +292,9 @@ async def glory_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
-async def seed_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not _is_admin(update):
-        return await _deny(update)
-    groups = _load_seed_groups()
-    used = _active_uids()
-    free = [g for g in groups if not any(str(a["uid"]) in used for a in g)]
-    await update.effective_message.reply_text(
-        f"Seed squads: <b>{len(groups)}</b>\nFree now: <b>{len(free)}</b>",
-        parse_mode="HTML",
-    )
-
-
 async def config_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not _is_admin(update):
-        return await _deny(update)
+        return await _deny_admin(update)
     await update.effective_message.reply_text(
         f"Default region: <code>{_esc(DEFAULT_CONFIG.get('region'))}</code>\n"
         f"Default guild: <code>{_esc(DEFAULT_CONFIG.get('guild_id'))}</code>\n"
@@ -309,62 +303,206 @@ async def config_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
-async def launch_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not _is_admin(update):
-        return await _deny(update)
-    if not TASK_USER_ID:
-        return await update.effective_message.reply_text("ADMIN_ID is not configured.")
+def _server_keyboard():
+    buttons = [
+        [InlineKeyboardButton(label, callback_data=f"srv:{code}")]
+        for code, label in SERVERS
+    ]
+    return InlineKeyboardMarkup(buttons)
 
-    args = list(context.args or [])
-    region = (args[0].upper() if len(args) >= 1 else DEFAULT_CONFIG.get("region", "IND"))
-    guild_id = str(args[1] if len(args) >= 2 else DEFAULT_CONFIG.get("guild_id", ""))
-    guild_name = " ".join(args[2:]) if len(args) >= 3 else DEFAULT_CONFIG.get("guild_name", "")
 
-    if not re.fullmatch(r"\d+", guild_id or ""):
-        return await update.effective_message.reply_text(
-            "Guild ID must be numeric.\nUsage: /launch [region] [guild_id] [guild_name]"
-        )
-
-    group = _free_seed_group()
-    if group is None:
-        return await update.effective_message.reply_text(
-            "No free seed squad available. Use /seed to inspect, or stop an old squad first."
-        )
-
-    task = db.create_squad_task(TASK_USER_ID, region, guild_id, guild_name)
-    task_id = task["id"]
-    db.update_squad_task(
-        task_id,
-        status="matching",
-        accounts_json=json.dumps(group),
-        log_message="Telegram: seeded 4-bot squad loaded. Starting match loop...",
-    )
-    asyncio.create_task(squad_runner.execute_squad_pipeline(task_id))
-
-    uids = ", ".join(f"<code>{_esc(a['uid'])}</code>" for a in group)
+async def _ask_server(update: Update):
     await update.effective_message.reply_text(
-        f"Squad <b>#{task_id}</b> launched.\n"
-        f"Region: <code>{_esc(region)}</code>\n"
-        f"Guild: {_esc(guild_name or guild_id)} (<code>{_esc(guild_id)}</code>)\n"
-        f"Seed UIDs: {uids}",
+        "<b>Server select karo</b>\nFresh 4-bot squad ke liye server choose karo.",
+        parse_mode="HTML",
+        reply_markup=_server_keyboard(),
+    )
+
+
+async def server_selected(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    if not query or not query.data or not query.data.startswith("srv:"):
+        return
+    await query.answer()
+    region = query.data.split(":", 1)[1].upper()
+    if region not in SERVER_CODES:
+        return
+    PENDING_LAUNCH[query.from_user.id] = {"region": region, "step": "guild_id"}
+    text = f"Server: <b>{_esc(region)}</b>\nGuild ID bhejo (sirf numbers)."
+    try:
+        await query.edit_message_text(text, parse_mode="HTML")
+    except Exception:
+        await query.message.reply_text(text, parse_mode="HTML")
+
+
+async def _launch_squad(update: Update, region, guild_id, guild_name, context):
+    user = _ensure_user(update)
+    if not user:
+        return await update.effective_message.reply_text("User setup failed.")
+    if not _is_admin(update) and int(user.get("tokens") or 0) < 1:
+        return await update.effective_message.reply_text(
+            "Credit 0 hai. Squad launch ke liye kam se kam 1 credit chahiye.",
+            parse_mode="HTML",
+        )
+    try:
+        task = db.create_squad_task(user["id"], region, guild_id, guild_name or "")
+    except Exception as exc:
+        return await update.effective_message.reply_text(f"Launch failed: {exc}")
+
+    if not _is_admin(update):
+        db.update_user_tokens(user["id"], -1)
+
+    db.update_squad_task(
+        task["id"],
+        status="generating",
+        log_message="Fresh Garena account generation starting...",
+    )
+    asyncio.create_task(squad_runner.execute_squad_pipeline(task["id"]))
+
+    msg = await update.effective_message.reply_text(
+        f"Squad <b>#{task['id']}</b> starting.\n"
+        f"Server: <code>{_esc(region)}</code>\n"
+        f"Guild: {_esc(guild_name or task['guild_name'])} (<code>{_esc(guild_id)}</code>)\n"
+        "Fresh account generation → guild join → matchmaking/Homer",
         parse_mode="HTML",
     )
+    asyncio.create_task(_watch_launch_progress(context.bot, msg.chat_id, msg.message_id, task["id"]))
+
+
+async def _watch_launch_progress(bot, chat_id, message_id, task_id):
+    last_text = ""
+    for _ in range(120):
+        await asyncio.sleep(3)
+        task = db.get_squad_task(task_id)
+        if not task:
+            return
+        status = str(task.get("status") or "pending")
+        accounts = _parse_accounts(task)
+        count = len(accounts)
+        if status in ("pending", "generating"):
+            stage = "1. Fresh account generation"
+        elif status == "joining":
+            stage = "2. Guild join"
+        elif status in ("matching", "running"):
+            stage = "3. Matchmaking / Homer"
+        elif status == "failed":
+            stage = "Failed"
+        elif status == "completed":
+            stage = "Completed"
+        else:
+            stage = status.upper()
+        text = (
+            f"<b>Squad #{task_id}</b>\n"
+            f"{_esc(stage)}\n"
+            f"Accounts: <b>{count}/4</b>\n"
+            f"Status: <code>{_esc(status)}</code>\n"
+            f"Glory: <b>+{int(task.get('glory_gained') or 0)}</b>"
+        )
+        if text != last_text:
+            last_text = text
+            try:
+                await bot.edit_message_text(
+                    text,
+                    chat_id=chat_id,
+                    message_id=message_id,
+                    parse_mode="HTML",
+                )
+            except Exception:
+                pass
+        if status in ("running", "failed", "completed"):
+            break
+
+
+async def launch_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = _ensure_user(update)
+    if not user:
+        return await update.effective_message.reply_text("User setup failed.")
+
+    args = list(context.args or [])
+    if not args:
+        PENDING_LAUNCH[update.effective_user.id] = {"step": "server"}
+        return await _ask_server(update)
+
+    region = args[0].upper()
+    if region not in SERVER_CODES:
+        return await update.effective_message.reply_text(
+            f"Invalid server. Use one of: {', '.join(sorted(SERVER_CODES))}"
+        )
+    if len(args) < 2:
+        PENDING_LAUNCH[update.effective_user.id] = {"region": region, "step": "guild_id"}
+        return await update.effective_message.reply_text(
+            f"Server: <b>{_esc(region)}</b>\nGuild ID bhejo (sirf numbers).",
+            parse_mode="HTML",
+        )
+    guild_id = args[1].strip()
+    if not re.fullmatch(r"\d+", guild_id):
+        return await update.effective_message.reply_text(
+            "Guild ID numeric hona chahiye.\nExample: /launch ind 3057315045"
+        )
+    guild_name = " ".join(args[2:]).strip()
+    if guild_name == "0":
+        guild_name = ""
+    PENDING_LAUNCH.pop(update.effective_user.id, None)
+    await _launch_squad(update, region, guild_id, guild_name, context)
+
+
+async def launch_text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    if not user:
+        return
+    state = PENDING_LAUNCH.get(user.id)
+    if not state:
+        return
+    text = (update.effective_message.text or "").strip()
+    if not text:
+        return
+
+    if state.get("step") == "guild_id":
+        if not re.fullmatch(r"\d+", text):
+            return await update.effective_message.reply_text(
+                "Guild ID numeric hona chahiye. Dobara bhejo."
+            )
+        state["guild_id"] = text
+        state["step"] = "guild_name"
+        return await update.effective_message.reply_text(
+            "Guild Name bhejo (optional).\nSkip karne ke liye <b>0</b> bhejo.",
+            parse_mode="HTML",
+        )
+
+    if state.get("step") == "guild_name":
+        guild_name = "" if text == "0" else text
+        region = state.get("region")
+        guild_id = state.get("guild_id")
+        PENDING_LAUNCH.pop(user.id, None)
+        if not region or not guild_id:
+            return await update.effective_message.reply_text("Launch state expired. /launch dobara bhejo.")
+        return await _launch_squad(update, region, guild_id, guild_name, context)
+
+
+def _owned_task(update: Update, task_id):
+    task = db.get_squad_task(task_id)
+    if not task:
+        return None, "Squad not found."
+    if _is_admin(update):
+        return task, None
+    user = _ensure_user(update)
+    if not user or task.get("user_id") != user["id"]:
+        return None, "Ye squad tumhara nahi hai."
+    return task, None
 
 
 async def stop_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not _is_admin(update):
-        return await _deny(update)
     if not context.args or not context.args[0].isdigit():
         return await update.effective_message.reply_text("Usage: /stop <task_id>")
-    task_id = int(context.args[0])
-    await squad_runner.delete_squad(task_id)
-    await update.effective_message.reply_text(f"Squad #{task_id} stopped and deleted.")
+    task, error = _owned_task(update, int(context.args[0]))
+    if error:
+        return await update.effective_message.reply_text(error)
+    await squad_runner.delete_squad(task["id"])
+    await update.effective_message.reply_text(f"Squad #{task['id']} stopped and deleted.")
 
 
 async def stopall_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not _is_admin(update):
-        return await _deny(update)
-    tasks = db.get_all_active_squad_tasks()
+    tasks = _visible_tasks(update)
     for task in tasks:
         try:
             await squad_runner.delete_squad(task["id"])
@@ -374,27 +512,23 @@ async def stopall_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def logs_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not _is_admin(update):
-        return await _deny(update)
     if not context.args or not context.args[0].isdigit():
         return await update.effective_message.reply_text("Usage: /logs <task_id>")
-    task_id = int(context.args[0])
-    task = db.get_squad_task(task_id)
-    if not task:
-        return await update.effective_message.reply_text(f"Squad #{task_id} not found.")
-    live = squad_runner.LIVE_LOGS.get(task_id, [])
+    task, error = _owned_task(update, int(context.args[0]))
+    if error:
+        return await update.effective_message.reply_text(error)
+    live = squad_runner.LIVE_LOGS.get(task["id"], [])
     lines = list(live[-12:]) or [task.get("log_message") or "No logs yet."]
     text = "\n".join(_esc(line) for line in lines)
     await update.effective_message.reply_text(
-        f"<b>Squad #{task_id}</b>\n<pre>{text[-3500:]}</pre>",
+        f"<b>Squad #{task['id']}</b>\n<pre>{text[-3500:]}</pre>",
         parse_mode="HTML",
     )
 
 
 async def post_init(app: Application):
-    global TASK_USER_ID
     db.init_db()
-    TASK_USER_ID = _ensure_task_user()
+    PENDING_LAUNCH.clear()
     asyncio.create_task(squad_runner.resume_all_active_squads())
     if RUN_MS > 0:
         async def stopper():
@@ -402,7 +536,7 @@ async def post_init(app: Application):
             log.info("RUN_MS reached; stopping Telegram runner.")
             await app.stop()
 
-        app.create_task(stopper())
+        asyncio.create_task(stopper())
 
 
 def main():
@@ -411,7 +545,7 @@ def main():
         log.error("BOT_TOKEN is missing.")
         return 1
     if not ADMIN_IDS:
-        log.warning("ADMIN_ID is empty; control commands will be denied.")
+        log.warning("ADMIN_ID is empty; admin-only commands will be denied.")
 
     app = Application.builder().token(token).post_init(post_init).build()
     app.add_handler(CommandHandler("start", start_cmd))
@@ -421,12 +555,13 @@ def main():
     app.add_handler(CommandHandler("status", status_cmd))
     app.add_handler(CommandHandler("squads", squads_cmd))
     app.add_handler(CommandHandler("glory", glory_cmd))
-    app.add_handler(CommandHandler("seed", seed_cmd))
     app.add_handler(CommandHandler("config", config_cmd))
     app.add_handler(CommandHandler("launch", launch_cmd))
     app.add_handler(CommandHandler("stop", stop_cmd))
     app.add_handler(CommandHandler("stopall", stopall_cmd))
     app.add_handler(CommandHandler("logs", logs_cmd))
+    app.add_handler(CallbackQueryHandler(server_selected, pattern=r"^srv:"))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, launch_text_handler))
     log.info("Starting Telegram polling.")
     app.run_polling(allowed_updates=Update.ALL_TYPES)
     return 0
