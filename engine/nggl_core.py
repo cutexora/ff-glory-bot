@@ -399,7 +399,8 @@ async def safe_close_writer(writer):
     except Exception: pass
 
 # ═══════════════════════════ HTTP CLIENTS / KEYS ═══════════════════════════
-client = httpx.AsyncClient(verify=False, timeout=10.0,
+GLORY_PROXY = os.environ.get('GLORY_PROXY', '').strip() or None
+client = httpx.AsyncClient(verify=False, timeout=10.0, proxy=GLORY_PROXY,
     limits=httpx.Limits(max_connections=300, max_keepalive_connections=150))
 _LOGIN_SEMAPHORE = asyncio.Semaphore(4)
 
@@ -1274,7 +1275,7 @@ async def major_login(payload, login_url, release_version, *, reference_profile=
             ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
         timeout = 30 if reference_profile else 15
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=timeout)) as s:
-            async with s.post(url, headers=hdrs, data=payload, ssl=ctx) as resp:
+            async with s.post(url, headers=hdrs, data=payload, ssl=ctx, proxy=GLORY_PROXY) as resp:
                 content = await resp.read()
                 if resp.status != 200:
                     print_error(f"[LOGIN] MajorLogin: HTTP {resp.status}")
@@ -1352,7 +1353,7 @@ async def get_login_data(payload, jwt_token, server_url, release_version):
         ctx = ssl.create_default_context()
         ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as s:
-            async with s.post(url, headers=hdrs, data=payload, ssl=ctx) as r:
+            async with s.post(url, headers=hdrs, data=payload, ssl=ctx, proxy=GLORY_PROXY) as r:
                 if r.status != 200:
                     print_error(f"[LOGIN] GetLoginData: HTTP {r.status}")
                     return None
@@ -2851,7 +2852,7 @@ async def join_clan(jwt_token, clan_id):
         ctx = ssl.create_default_context()
         ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as s:
-            async with s.post(url, headers=hdrs, data=payload, ssl=ctx) as r:
+            async with s.post(url, headers=hdrs, data=payload, ssl=ctx, proxy=GLORY_PROXY) as r:
                 return r.status == 200
     except Exception: return False
 

@@ -34,4 +34,5 @@ jobs:
         env:
           STATE_KEY: ${{ secrets.STATE_KEY }}
           PYTHONUNBUFFERED: "1"
+          GLORY_PROXY: http://20.235.56.94:8080
         run: python scripts/ensure_join.py
