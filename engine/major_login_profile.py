@@ -3,6 +3,7 @@
 Callers supply their existing account/runtime values (open_id, access_token, device_id, reported_ip).
 """
 from datetime import datetime
+import time
 
 PROFILE_ID = 'major-py-ind-ob55-2.133.21'
 CLIENT_VERSION = '2.133.21'
@@ -16,7 +17,7 @@ def major_login_headers():
         'User-Agent': 'UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)',
         'Accept': '*/*',
         'Accept-Encoding': 'deflate, gzip',
-        'X-GA-SV': '1795314641',
+        'X-GA-SV': str(int(time.time())),
         'Authorization': 'Bearer ',
         'X-GA': 'v1 1',
         'ReleaseVersion': RELEASE_VERSION,
