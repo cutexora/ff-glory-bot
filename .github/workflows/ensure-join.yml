@@ -1,0 +1,37 @@
+name: Ensure Guild Join
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore encrypted state
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: python scripts/restore_state.py
+
+      - name: Send guild join requests
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          PYTHONUNBUFFERED: "1"
+        run: python scripts/ensure_join.py
