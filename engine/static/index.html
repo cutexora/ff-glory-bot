@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#06121f">
+  <title>Guild Glory — Control Panel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root{
+      --bg:#050b14; --bg2:#091423; --panel:#0b1624; --panel2:#0f1d2e;
+      --line:rgba(34,211,238,.16); --line2:rgba(148,163,184,.14);
+      --cyan:#22d3ee; --cyan2:#06b6d4; --blue:#3b82f6; --violet:#8b5cf6;
+      --text:#e6f1ff; --muted:#8aa0b6; --good:#34d399; --warn:#fbbf24; --bad:#fb7185;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+    .font-display{font-family:'Rajdhani',sans-serif;letter-spacing:.02em}
+    .app-bg{
+      background:
+        radial-gradient(900px 420px at 10% -10%, rgba(34,211,238,.12), transparent 60%),
+        radial-gradient(700px 360px at 90% 0%, rgba(59,130,246,.12), transparent 60%),
+        linear-gradient(180deg,#050b14 0%, #07111d 45%, #050b14 100%);
+      position:relative;
+    }
+    .app-bg:before{
+      content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+      background-image:
+        linear-gradient(rgba(34,211,238,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34,211,238,.035) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at 50% 20%, black 30%, transparent 100%);
+      opacity:.7;
+    }
+    .app-bg:after{
+      content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+      background: repeating-linear-gradient(180deg, rgba(255,255,255,.012) 0px, rgba(255,255,255,.012) 1px, transparent 1px, transparent 4px);
+      opacity:.18;
+    }
+    header, main, nav, .modal-backdrop, #toast-container { position:relative; z-index:1; }
+    .glass-card{
+      background:linear-gradient(180deg, rgba(13,25,40,.92) 0%, rgba(9,18,31,.94) 100%);
+      border:1px solid rgba(34,211,238,.16);
+      box-shadow: 0 0 0 1px rgba(34,211,238,.04), 0 18px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.04);
+      backdrop-filter: blur(10px);
+    }
+    .soft-card{
+      background:linear-gradient(180deg, rgba(13,25,40,.95), rgba(9,18,31,.96));
+      border:1px solid rgba(34,211,238,.14);
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    .brand-gradient{background:linear-gradient(135deg,#06b6d4 0%,#3b82f6 50%,#7c3aed 100%)}
+    .btn-primary{
+      background:linear-gradient(135deg,#06b6d4 0%,#3b82f6 100%); color:#041018;
+      box-shadow:0 0 0 1px rgba(34,211,238,.35), 0 10px 28px rgba(6,182,212,.22);
+      transition:all .18s ease; font-weight:800;
+    }
+    .btn-primary:hover{transform:translateY(-1px); filter:brightness(1.06); box-shadow:0 0 0 1px rgba(34,211,238,.55), 0 14px 34px rgba(6,182,212,.28)}
+    .btn-primary:active{transform:translateY(0)}
+    .btn-primary:disabled{opacity:.65; cursor:not-allowed; transform:none}
+    .input-field{
+      width:100%; padding:.82rem 1rem; border-radius:.85rem;
+      border:1px solid rgba(148,163,184,.18); background:rgba(3,10,18,.72);
+      font-size:.9rem; font-weight:600; color:#e6f1ff; transition:all .18s ease; outline:none;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,.35);
+    }
+    .input-field::placeholder{color:#6f859a; font-weight:500}
+    .input-field:focus{border-color:rgba(34,211,238,.7); box-shadow:0 0 0 3px rgba(34,211,238,.10), 0 0 24px rgba(34,211,238,.08)}
+    select.input-field{background-color:rgba(3,10,18,.88)}
+    .nav-btn{
+      padding:.6rem 1rem; border-radius:.8rem; font-size:.84rem; font-weight:700; color:#8aa0b6;
+      transition:all .18s ease; display:inline-flex; align-items:center; gap:.45rem; border:1px solid transparent;
+    }
+    .nav-btn:hover{color:#e6f1ff; background:rgba(34,211,238,.06); border-color:rgba(34,211,238,.12)}
+    .nav-btn.active{
+      color:#67e8f9; background:rgba(34,211,238,.10); border-color:rgba(34,211,238,.28);
+      box-shadow:0 0 0 1px rgba(34,211,238,.10), inset 0 0 0 1px rgba(34,211,238,.06);
+    }
+    .stat-card{transition:transform .18s ease, box-shadow .18s ease}
+    .stat-card:hover{transform:translateY(-2px); box-shadow:0 0 0 1px rgba(34,211,238,.12), 0 18px 40px rgba(0,0,0,.4)}
+    .badge-pulse{animation:pulse 2s cubic-bezier(0.4,0,0.6,1) infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+    @keyframes slideUp{from{opacity:0; transform:translateY(10px) scale(.98)} to{opacity:1; transform:translateY(0) scale(1)}}
+    .animate-slide-up{animation:slideUp .22s ease-out}
+    .fade-in{animation:fadeIn .25s ease-out}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .table-wrap::-webkit-scrollbar,.custom-scroll::-webkit-scrollbar{height:8px;width:8px}
+    .table-wrap::-webkit-scrollbar-thumb,.custom-scroll::-webkit-scrollbar-thumb{background:#1f3a52;border-radius:999px}
+    .table-wrap::-webkit-scrollbar-track,.custom-scroll::-webkit-scrollbar-track{background:transparent}
+    .modal-backdrop{background:rgba(2,8,16,.72); backdrop-filter: blur(8px)}
+    .kpi-label{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#7f96ad}
+    .section-title{font-size:1.08rem;font-weight:800;color:#eaf4ff;letter-spacing:-.01em}
+    .section-sub{font-size:.78rem;color:#8aa0b6;margin-top:2px}
+    .pill{display:inline-flex;align-items:center;gap:.35rem;padding:.35rem .75rem;border-radius:999px;font-size:11px;font-weight:800}
+    #toast-container{position:fixed;top:18px;right:18px;z-index:100;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+    .toast{pointer-events:auto;min-width:280px;max-width:420px;padding:12px 14px;border-radius:14px;color:#e6f1ff;background:#0c1828;border:1px solid rgba(148,163,184,.18);box-shadow:0 16px 34px rgba(0,0,0,.45);display:flex;align-items:flex-start;gap:10px;animation:slideUp .2s ease-out;font-size:13px;font-weight:600}
+    .toast.success{border-color:rgba(52,211,153,.35);background:rgba(6,30,24,.96)}
+    .toast.error{border-color:rgba(251,113,133,.35);background:rgba(36,10,18,.96)}
+    .toast.info{border-color:rgba(34,211,238,.35);background:rgba(7,24,36,.96)}
+    @media (max-width: 768px){#toast-container{left:12px;right:12px;top:12px}.toast{max-width:none;width:100%}}
+    /* cyber overrides for existing tailwind utility colors used in markup */
+    .text-slate-900,.text-slate-800{color:#eaf4ff !important}
+    .text-slate-700,.text-slate-600{color:#b7c9da !important}
+    .text-slate-500,.text-slate-400{color:#8aa0b6 !important}
+    .text-indigo-600,.text-indigo-700{color:#67e8f9 !important}
+    .text-emerald-600,.text-emerald-700{color:#34d399 !important}
+    .text-amber-700,.text-amber-800{color:#fcd34d !important}
+    .bg-white,.bg-slate-50,.bg-slate-100{background-color:rgba(10,20,34,.72) !important}
+    .bg-slate-200{background-color:rgba(148,163,184,.12) !important}
+    .bg-slate-300{background-color:rgba(148,163,184,.18) !important}
+    .bg-emerald-100{background-color:rgba(52,211,153,.12) !important}
+    .bg-indigo-100{background-color:rgba(34,211,238,.12) !important}
+    .bg-amber-100{background-color:rgba(251,191,36,.12) !important}
+    .bg-rose-100{background-color:rgba(251,113,133,.14) !important}
+    .bg-violet-50{background-color:rgba(139,92,246,.10) !important}
+    .bg-amber-50\/70{background-color:rgba(251,191,36,.08) !important}
+    .bg-slate-900{background-color:#0a1726 !important}
+    .bg-slate-800{background-color:#0d1d30 !important}
+    select.input-field option{background:#08141f !important; color:#e6f1ff !important}
+    .bg-slate-50\/80,.bg-slate-50\/70,.bg-slate-100\/90,.bg-white\/80,.bg-white\/90{background-color:rgba(10,20,34,.72) !important}
+    .hover\:bg-slate-50\/80:hover,.hover\:bg-slate-100\/80:hover{background-color:rgba(34,211,238,.07) !important}
+    .bg-indigo-50{background-color:rgba(34,211,238,.08) !important}
+    .bg-emerald-50{background-color:rgba(52,211,153,.08) !important}
+    .bg-amber-50{background-color:rgba(251,191,36,.08) !important}
+    .bg-rose-50{background-color:rgba(251,113,133,.10) !important}
+    .border-slate-200,.border-slate-100,.border-slate-300{border-color:rgba(148,163,184,.16) !important}
+    .border-indigo-100,.border-indigo-200{border-color:rgba(34,211,238,.20) !important}
+    .border-emerald-100,.border-emerald-200{border-color:rgba(52,211,153,.22) !important}
+    .border-amber-100,.border-amber-200{border-color:rgba(251,191,36,.22) !important}
+    .border-rose-200{border-color:rgba(251,113,133,.25) !important}
+    .shadow-sm,.shadow-lg,.shadow-xl,.shadow-2xl{box-shadow:0 10px 30px rgba(0,0,0,.35) !important}
+    .hover\:bg-slate-200:hover,.hover\:bg-slate-100:hover,.hover\:bg-slate-50:hover{background-color:rgba(34,211,238,.08) !important}
+    .hover\:bg-rose-50:hover{background-color:rgba(251,113,133,.12) !important}
+    .hover\:text-rose-600:hover{color:#fb7185 !important}
+    .divide-slate-100 > :not([hidden]) ~ :not([hidden]){border-color:rgba(148,163,184,.12) !important}
+    .bg-emerald-50\/70{background-color:rgba(6,30,24,.75) !important}
+    .text-emerald-950{color:#d1fae5 !important}
+    .from-amber-500{--tw-gradient-from:#f59e0b !important}
+    .to-orange-500{--tw-gradient-to:#ea580c !important}
+    /* top mobile nav */
+    /* mobile top nav uses tailwind hidden/md:hidden toggled by JS */
+  </style>
+</head>
+<body class="app-bg min-h-screen flex flex-col">
+
+  <!-- TOP NAV -->
+  <header class="sticky top-0 z-40 border-b border-cyan-400/10 bg-[#07111d]/85 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xl sm:text-[26px] font-bold tracking-wide text-slate-100 font-display uppercase">Guild <span class="text-cyan-300">Glory</span></span>
+            <span class="text-[10px] font-extrabold px-2 py-1 rounded-md bg-cyan-400/10 text-cyan-300 border border-cyan-400/20 tracking-[.14em]">v2.0 OB55</span>
+          </div>
+          <p class="text-[11px] text-slate-400 font-medium hidden sm:block tracking-wide">Automated guild glory control system</p>
+        </div>
+      </div>
+
+      <div id="nav-user-area" class="hidden items-center gap-2 sm:gap-3">
+        <nav class="hidden md:flex items-center gap-1 bg-[#0a1726]/90 p-1.5 rounded-2xl border border-cyan-400/10">
+          <button onclick="switchTab('client')" id="tab-btn-client" class="nav-btn active">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i><span>Dashboard</span>
+          </button>
+          <button onclick="switchTab('coupons')" id="tab-btn-coupons" class="nav-btn">
+            <i data-lucide="ticket" class="w-4 h-4"></i><span>Redeem</span>
+          </button>
+          <button onclick="switchTab('admin')" id="tab-btn-admin" style="display:none;" class="nav-btn hidden">
+            <i data-lucide="shield" class="w-4 h-4"></i><span>Admin</span>
+            <span class="text-[9px] bg-cyan-400/10 text-cyan-300 px-1.5 py-0.5 rounded-md font-extrabold border border-cyan-400/20">ADMIN</span>
+          </button>
+        </nav>
+
+        <div class="flex items-center gap-2 bg-amber-400/10 border border-amber-400/20 px-3 py-2 rounded-xl">
+          <span id="user-token-count" class="font-extrabold text-amber-200 text-sm">0</span>
+          <span class="text-[11px] font-bold text-amber-300/90">Tokens</span>
+        </div>
+
+        <div class="flex items-center gap-2 pl-1 sm:pl-2 min-w-0">
+          <div class="flex flex-col items-end leading-tight min-w-0">
+            <span id="user-display-name" class="text-sm font-extrabold text-slate-100 truncate max-w-[88px] sm:max-w-none">User</span>
+            <span class="text-[10px] text-cyan-300/80 font-semibold tracking-wide">ONLINE</span>
+          </div>
+          <button onclick="logout()" title="Logout" class="w-10 h-10 rounded-xl border border-slate-500/20 bg-[#0a1726] hover:bg-rose-500/10 hover:border-rose-400/30 text-slate-400 hover:text-rose-300 transition flex items-center justify-center">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- mobile top nav -->
+    <div id="mobile-nav" class="mobile-top-nav hidden border-t border-cyan-400/10 px-4 py-2 bg-[#07111d]/95">
+      <div class="flex gap-2">
+        <button onclick="switchTab('client')" id="tab-btn-client-m" class="nav-btn active flex-1 justify-center text-[12px]">Dashboard</button>
+        <button onclick="switchTab('coupons')" id="tab-btn-coupons-m" class="nav-btn flex-1 justify-center text-[12px]">Redeem</button>
+        <button onclick="switchTab('admin')" id="tab-btn-admin-m" style="display:none;" class="nav-btn hidden flex-1 justify-center text-[12px]">Admin</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 flex-1 w-full">
+
+    <!-- AUTH -->
+    <div id="view-auth" class="max-w-[480px] mx-auto py-4 sm:py-14 fade-in">
+      <div class="glass-card rounded-3xl p-7 sm:p-9">
+        <div class="text-center mb-7">
+          <p class="text-[11px] font-extrabold tracking-[.22em] text-cyan-300 uppercase mb-2">Secure Access</p>
+          <h2 class="text-3xl sm:text-4xl font-bold tracking-wide text-slate-100 font-display uppercase" id="auth-title">Welcome to Guild Glory</h2>
+          <p class="text-sm text-slate-400 mt-2 leading-relaxed" id="auth-subtitle">Sign in to manage your automated squad glory farm</p>
+        </div>
+
+        <form onsubmit="handleAuthSubmit(event)" class="space-y-4">
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">Username</label>
+            <div class="relative">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"><i data-lucide="user" class="w-4 h-4"></i></span>
+              <input type="text" id="auth-username" required class="input-field pl-11" placeholder="Enter username" autocomplete="username">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">Password</label>
+            <div class="relative">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"><i data-lucide="lock" class="w-4 h-4"></i></span>
+              <input type="password" id="auth-password" required class="input-field pl-11 pr-11" placeholder="Enter password" autocomplete="current-password">
+              <button type="button" onclick="togglePassword()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
+                <i data-lucide="eye" id="pw-eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <button type="submit" id="auth-submit-btn" class="btn-primary w-full py-3.5 px-4 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2 mt-2">
+            <span>Sign In</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
+
+        <div class="mt-6 pt-5 border-t border-slate-100 text-center text-sm text-slate-500">
+          <span id="auth-toggle-prompt">Don't have an account?</span>
+          <button type="button" onclick="toggleAuthMode()" id="auth-toggle-btn" class="font-extrabold text-indigo-600 hover:text-indigo-700 ml-1">Create an account</button>
+        </div>
+      </div>
+      <p class="text-center text-[11px] text-slate-500 mt-5 font-medium tracking-wide">Guild Glory • Secure cyber control panel</p>
+    </div>
+
+    <!-- CLIENT VIEW -->
+    <div id="view-client" class="hidden space-y-6 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-extrabold tracking-[.2em] text-cyan-300 uppercase mb-1">Control Center</p>
+          <h1 class="text-[30px] sm:text-4xl font-bold tracking-wide text-slate-100 font-display uppercase">Squad Dashboard</h1>
+          <p class="text-sm text-slate-500 mt-1">Launch, monitor, and manage your 24/7 glory squads.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="hidden sm:flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-600">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 badge-pulse"></span> Live sync active
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <!-- Launch Card -->
+        <div class="xl:col-span-1 glass-card rounded-3xl p-6 sm:p-7">
+          <div class="flex items-start gap-3 mb-6">
+            <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100 shrink-0">
+              <i data-lucide="rocket" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="section-title">Launch Isolated Squad</h3>
+              <p class="section-sub">1 token = 1 dedicated 4-bot squad</p>
+            </div>
+          </div>
+
+          <form onsubmit="handleLaunchSquad(event)" class="space-y-4">
+            <div>
+              <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">Server / Region</label>
+              <select id="squad-region" class="input-field">
+                <option value="IND" selected>🇮🇳 India (IND)</option>
+                <option value="BR">🇧🇷 Brazil (BR)</option>
+                <option value="US">🇺🇸 North America (US)</option>
+                <option value="ID">🇮🇩 Indonesia (ID)</option>
+                <option value="TH">🇹🇭 Thailand (TH)</option>
+                <option value="ME">🇸🇦 Middle East (ME)</option>
+                <option value="EUROPE">🇪🇺 Europe</option>
+                <option value="VN">🇻🇳 Vietnam (VN)</option>
+                <option value="BD">🇧🇩 Bangladesh (BD)</option>
+                <option value="PK">🇵🇰 Pakistan (PK)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">Guild Name <span class="text-slate-400 normal-case tracking-normal font-semibold">(optional)</span></label>
+              <input type="text" id="squad-guild-name" placeholder="e.g. CUTEXORA" class="input-field">
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">Target Guild ID</label>
+              <input type="text" id="squad-guild-id" required placeholder="e.g. 3057315045" class="input-field" inputmode="numeric">
+              <p class="text-[11px] text-slate-400 mt-2 font-medium">All 4 bots will auto-join this Guild ID.</p>
+            </div>
+
+            <div class="rounded-2xl p-4 space-y-2.5" style="background:#08141f;border:1px solid rgba(34,211,238,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.03),0 6px 18px rgba(0,0,0,.35);">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400 font-semibold">Squad format</span>
+                <span class="font-extrabold text-slate-100">4-Bot Private Team</span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400 font-semibold">Homer skill</span>
+                <span class="font-extrabold text-emerald-300 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Enabled (OB55)</span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400 font-semibold">Cost</span>
+                <span class="font-extrabold text-cyan-300">1 Token / Squad</span>
+              </div>
+            </div>
+
+            <button type="submit" id="btn-launch-squad" class="btn-primary w-full py-3.5 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              <span>Verify & Launch Squad</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Monitor -->
+        <div class="xl:col-span-2 glass-card rounded-3xl p-6 sm:p-7 flex flex-col min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+            <div class="flex items-start gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100 shrink-0">
+                <i data-lucide="activity" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="section-title">Active Squad Monitor</h3>
+                <p class="section-sub">Real-time status of your glory farming squads</p>
+              </div>
+            </div>
+            <button onclick="openSquadHistoryModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition border border-slate-200 self-start sm:self-auto">
+              <i data-lucide="history" class="w-4 h-4"></i>
+              <span>Squad History</span>
+            </button>
+          </div>
+
+          <div id="tasks-list" class="space-y-4 max-h-[680px] overflow-y-auto pr-1 custom-scroll min-h-[260px]">
+            <div class="text-center py-14 px-6 text-slate-400">
+              <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="inbox" class="w-6 h-6 text-slate-400"></i>
+              </div>
+              <p class="text-sm font-semibold text-slate-500">No active squads yet</p>
+              <p class="text-xs text-slate-400 mt-1">Launch your first squad from the panel on the left.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COUPONS VIEW -->
+    <div id="view-coupons" class="hidden space-y-6 fade-in">
+      <div>
+        <p class="text-[11px] font-extrabold tracking-[.2em] text-cyan-300 uppercase mb-1">Wallet & Rewards</p>
+        <h1 class="text-3xl sm:text-4xl font-bold tracking-wide text-slate-100 font-display uppercase">Coupon Center</h1>
+        <p class="text-sm text-slate-500 mt-1">Redeem vouchers or convert your tokens into gift codes.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass-card rounded-[28px] p-5 sm:p-7">
+          <div class="flex items-start gap-3 mb-6">
+            <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100 shrink-0">
+              <i data-lucide="gift" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="section-title">Redeem Voucher</h3>
+              <p class="section-sub">Enter a coupon code to top up tokens instantly</p>
+            </div>
+          </div>
+          <form onsubmit="handleRedeemCoupon(event)" class="space-y-4">
+            <div>
+              <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">Voucher Code</label>
+              <input type="text" id="redeem-code" placeholder="GLORY-XXXX-XXXX" required class="input-field font-mono uppercase tracking-wider">
+            </div>
+            <button type="submit" class="w-full py-3.5 rounded-2xl font-extrabold text-sm text-white bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 shadow-lg shadow-amber-200 transition flex items-center justify-center gap-2">
+              <i data-lucide="badge-check" class="w-4 h-4"></i><span>Redeem Code</span>
+            </button>
+          </form>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6 sm:p-7">
+          <div class="flex items-start gap-3 mb-6">
+            <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100 shrink-0">
+              <i data-lucide="share-2" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="section-title">Convert Tokens to Voucher</h3>
+              <p class="section-sub">Generate a giftable code from your own balance</p>
+            </div>
+          </div>
+          <form onsubmit="handleConvertPoints(event)" class="space-y-4">
+            <div>
+              <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">Points to convert</label>
+              <input type="number" id="convert-points-input" min="1" max="100" placeholder="e.g. 5" required class="input-field">
+            </div>
+            <button type="submit" class="btn-primary w-full py-3.5 rounded-2xl font-extrabold text-sm flex items-center justify-center gap-2">
+              <i data-lucide="wand-2" class="w-4 h-4"></i><span>Generate Voucher Code</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div id="new-coupon-alert" class="hidden glass-card rounded-2xl p-5 border-emerald-200 bg-emerald-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>
+          <div>
+            <span class="text-[11px] font-extrabold text-emerald-700 uppercase tracking-wider block">Voucher generated</span>
+            <span id="new-coupon-code" class="text-lg sm:text-xl font-mono font-extrabold text-emerald-950 break-all"></span>
+          </div>
+        </div>
+        <button onclick="copyGeneratedCoupon()" class="px-4 py-2.5 bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-800 text-sm font-extrabold rounded-xl shadow-sm transition shrink-0">
+          Copy Code
+        </button>
+      </div>
+    </div>
+
+    <!-- ADMIN VIEW -->
+    <div id="view-admin" class="hidden space-y-6 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-extrabold tracking-[.2em] text-cyan-300 uppercase mb-1">Master Control</p>
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-wide text-slate-100 font-display uppercase">Admin Command Center</h1>
+          <p class="text-sm text-slate-500 mt-1">Monitor system health, squads, users, and coupons in real time.</p>
+        </div>
+        <div class="pill bg-indigo-50 text-indigo-700 border border-indigo-100"> <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 badge-pulse"></span> Admin access</div>
+      </div>
+
+      <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="glass-card stat-card rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="kpi-label">Active Bots</span>
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="bot" class="w-4 h-4"></i></div>
+          </div>
+          <div class="text-3xl font-extrabold text-slate-900" id="adm-active-bots">0</div>
+          <p class="text-[11px] text-emerald-600 font-bold mt-2">● In match sessions</p>
+        </div>
+        <div class="glass-card stat-card rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="kpi-label">Active Squads</span>
+            <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div>
+          </div>
+          <div class="text-3xl font-extrabold text-indigo-600" id="adm-active-squads">0</div>
+          <p class="text-[11px] text-slate-400 font-semibold mt-2">4 bots per squad</p>
+        </div>
+        <div class="glass-card stat-card rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="kpi-label">Total Glory</span>
+            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="trophy" class="w-4 h-4"></i></div>
+          </div>
+          <div class="text-3xl font-extrabold text-emerald-600" id="adm-total-glory">0</div>
+          <p class="text-[11px] text-slate-400 font-semibold mt-2">Verified farm points</p>
+        </div>
+        <div class="glass-card stat-card rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <span class="kpi-label">Server RAM</span>
+            <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i data-lucide="cpu" class="w-4 h-4"></i></div>
+          </div>
+          <div class="text-3xl font-extrabold text-slate-900" id="adm-ram-usage">-- MB</div>
+          <p class="text-[11px] text-slate-400 font-semibold mt-2" id="adm-cpu-usage">CPU: --%</p>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+          <div class="flex items-start gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100"><i data-lucide="crown" class="w-5 h-5"></i></div>
+            <div>
+              <h3 class="section-title">Active Boosted Guilds</h3>
+              <p class="section-sub">Live breakdown of guilds currently farming glory</p>
+            </div>
+          </div>
+          <span id="adm-guild-count-badge" class="pill bg-amber-50 text-amber-800 border border-amber-200 self-start">0 Guilds Boosting</span>
+        </div>
+        <div class="table-wrap rounded-2xl border border-slate-200">
+          <table class="w-full text-left text-sm min-w-[760px]">
+            <thead class="bg-slate-50/80">
+              <tr class="border-b border-slate-200 text-slate-500 text-[11px] font-extrabold uppercase tracking-wider">
+                <th class="py-3.5 px-4">Guild Name</th>
+                <th class="py-3.5 px-4">Guild ID</th>
+                <th class="py-3.5 px-4">Region</th>
+                <th class="py-3.5 px-4">Active Squads</th>
+                <th class="py-3.5 px-4">Farmed Glory</th>
+                <th class="py-3.5 px-4 text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody id="admin-guilds-table" class="divide-y divide-slate-100 bg-white">
+              <tr><td colspan="6" class="text-center py-10 text-slate-400 text-sm">No active guilds boosting right now</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+          <div class="flex items-start gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100"><i data-lucide="swords" class="w-5 h-5"></i></div>
+            <div>
+              <h3 class="section-title">Master Active Squads</h3>
+              <p class="section-sub">Global real-time overview of all running squads</p>
+            </div>
+          </div>
+          <span id="adm-squad-count-badge" class="pill bg-indigo-50 text-indigo-800 border border-indigo-200 self-start">0 Active</span>
+        </div>
+        <div class="table-wrap rounded-2xl border border-slate-200">
+          <table class="w-full text-left text-sm min-w-[760px]">
+            <thead class="bg-slate-50/80">
+              <tr class="border-b border-slate-200 text-slate-500 text-[11px] font-extrabold uppercase tracking-wider">
+                <th class="py-3.5 px-4">Task</th>
+                <th class="py-3.5 px-4">Owner</th>
+                <th class="py-3.5 px-4">Guild Target</th>
+                <th class="py-3.5 px-4">Round</th>
+                <th class="py-3.5 px-4">Glory</th>
+                <th class="py-3.5 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-master-squads-table" class="divide-y divide-slate-100 bg-white">
+              <tr><td colspan="6" class="text-center py-10 text-slate-400 text-sm">No active squads running</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-6">
+        <div class="flex items-start gap-3 mb-5">
+          <div class="w-11 h-11 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center border border-violet-100"><i data-lucide="ticket-percent" class="w-5 h-5"></i></div>
+          <div>
+            <h3 class="section-title">Bulk Coupon Generator</h3>
+            <p class="section-sub">Generate batches of redemption cards for sales, gifts or promotions</p>
+          </div>
+        </div>
+        <form onsubmit="handleBulkGenerateCoupons(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">Count</label>
+            <input type="number" id="bulk-count" value="10" min="1" max="100" class="input-field">
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">Points Each</label>
+            <input type="number" id="bulk-points" value="5" min="1" max="1000" class="input-field">
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-2">Prefix</label>
+            <input type="text" id="bulk-prefix" value="GLORY" class="input-field uppercase">
+          </div>
+          <button type="submit" class="btn-primary w-full py-3.5 rounded-2xl font-extrabold text-sm">Generate Batch</button>
+        </form>
+        <div id="bulk-results-box" class="hidden mt-5 pt-5 border-t border-slate-100">
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <span class="text-sm font-extrabold text-slate-700">Generated Codes (<span id="bulk-generated-count">0</span>)</span>
+            <button onclick="copyAllBulkCodes()" class="text-sm font-extrabold text-indigo-600 hover:text-indigo-700">Copy All</button>
+          </div>
+          <textarea id="bulk-codes-area" readonly rows="5" class="w-full font-mono text-xs p-4 bg-slate-50 rounded-2xl border border-slate-200 outline-none"></textarea>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-3xl p-6">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+          <div class="flex items-start gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center border border-slate-200"><i data-lucide="users-round" class="w-5 h-5"></i></div>
+            <div>
+              <h3 class="section-title">Users & Token Wallets</h3>
+              <p class="section-sub">Manage balances, passwords, and access</p>
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><i data-lucide="search" class="w-4 h-4"></i></span>
+              <input type="text" id="admin-user-search" oninput="adminFilterUsers()" placeholder="Search user..." class="input-field pl-10 py-2.5 w-full sm:w-56">
+            </div>
+            <button onclick="adminResetAllTokens()" class="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-extrabold rounded-xl border border-rose-200 transition whitespace-nowrap">
+              Reset All to 0
+            </button>
+          </div>
+        </div>
+        <div class="table-wrap rounded-2xl border border-slate-200">
+          <table class="w-full text-left text-sm min-w-[980px]">
+            <thead class="bg-slate-50/80">
+              <tr class="border-b border-slate-200 text-slate-500 text-[11px] font-extrabold uppercase tracking-wider">
+                <th class="py-3.5 px-4">UID</th>
+                <th class="py-3.5 px-4">Username</th>
+                <th class="py-3.5 px-4">Role</th>
+                <th class="py-3.5 px-4">Tokens</th>
+                <th class="py-3.5 px-4">Quick Adjust</th>
+                <th class="py-3.5 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-table" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- LAUNCH PROGRESS MODAL -->
+  <div id="launch-progress-modal" class="fixed inset-0 z-[70] modal-backdrop hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl space-y-5 animate-slide-up border border-slate-200">
+      <div class="flex items-start gap-3 pb-4 border-b border-slate-100">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100 shrink-0">
+          <i data-lucide="rocket" class="w-6 h-6"></i>
+        </div>
+        <div class="min-w-0">
+          <h3 class="text-lg font-extrabold text-slate-900">Launching Dedicated Squad</h3>
+          <p class="text-sm text-slate-500 mt-0.5">Live account generation, guild join & match startup</p>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <div class="flex items-center justify-between gap-3 mb-2.5">
+            <span class="text-sm font-extrabold text-slate-800">1. Real Garena ID Generation</span>
+            <span id="modal-gen-count" class="text-xs font-extrabold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-100">Generating 4 accounts...</span>
+          </div>
+          <div id="modal-accounts-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div id="modal-slot-1" class="p-3 rounded-2xl border border-slate-200 bg-slate-50 text-xs flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0"></span>
+              <span class="text-slate-600 font-semibold truncate">Bot 1 (Leader) preparing...</span>
+            </div>
+            <div id="modal-slot-2" class="p-3 rounded-2xl border border-slate-200 bg-slate-50 text-xs flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
+              <span class="text-slate-400 font-semibold truncate">Bot 2 waiting...</span>
+            </div>
+            <div id="modal-slot-3" class="p-3 rounded-2xl border border-slate-200 bg-slate-50 text-xs flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
+              <span class="text-slate-400 font-semibold truncate">Bot 3 waiting...</span>
+            </div>
+            <div id="modal-slot-4" class="p-3 rounded-2xl border border-slate-200 bg-slate-50 text-xs flex items-center gap-2.5">
+              <span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
+              <span class="text-slate-400 font-semibold truncate">Bot 4 waiting...</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="modal-guild-step" class="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex items-start gap-3">
+          <div id="modal-guild-icon" class="w-10 h-10 bg-slate-200 text-slate-500 rounded-xl flex items-center justify-center shrink-0">
+            <i data-lucide="shield" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="font-extrabold text-slate-800 text-sm">2. Guild Join Dispatch</p>
+            <p id="modal-guild-status" class="text-slate-500 text-xs mt-0.5 leading-relaxed">Waiting for account generation...</p>
+          </div>
+        </div>
+
+        <div id="modal-match-step" class="p-4 rounded-2xl border border-slate-200 bg-slate-50 flex items-start gap-3">
+          <div id="modal-match-icon" class="w-10 h-10 bg-slate-200 text-slate-500 rounded-xl flex items-center justify-center shrink-0">
+            <i data-lucide="swords" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="font-extrabold text-slate-800 text-sm">3. Matchmaker & Homer Skill</p>
+            <p id="modal-match-status" class="text-slate-500 text-xs mt-0.5 leading-relaxed">Pending squad formation...</p>
+          </div>
+        </div>
+      </div>
+
+      <button id="modal-close-btn" disabled onclick="closeLaunchProgressModal()" class="w-full py-3.5 bg-slate-100 text-slate-400 font-extrabold rounded-2xl text-sm transition cursor-not-allowed border border-slate-200">
+        Generating Squad...
+      </button>
+    </div>
+  </div>
+
+  <!-- SQUAD HISTORY MODAL -->
+  <div id="squad-history-modal" class="fixed inset-0 z-[70] modal-backdrop hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-7 shadow-2xl max-h-[86vh] flex flex-col animate-slide-up border border-slate-200">
+      <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-100">
+        <div class="flex items-start gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100"><i data-lucide="history" class="w-5 h-5"></i></div>
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">Squad History</h3>
+            <p class="text-sm text-slate-500 mt-0.5">Your past and completed squad runs</p>
+          </div>
+        </div>
+        <button onclick="closeSquadHistoryModal()" class="w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-500 hover:text-slate-800 flex items-center justify-center transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="history-squads-list" class="space-y-3 overflow-y-auto flex-1 pr-1 py-4 custom-scroll min-h-[120px]"></div>
+
+      <div class="pt-4 border-t border-slate-100 flex justify-end">
+        <button onclick="closeSquadHistoryModal()" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold rounded-xl text-sm transition border border-slate-200">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script>
+    let currentUser = null;
+    let authMode = 'login';
+    let currentTab = 'client';
+    let pollInterval = null;
+    let launchPollTimer = null;
+    let adminUsersCache = [];
+    let tasksCache = [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      checkAuth();
+    });
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const icon = type === 'success' ? 'check-circle-2' : type === 'error' ? 'alert-circle' : 'info';
+      el.className = `toast ${type}`;
+      el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 mt-0.5 shrink-0"></i><div class="leading-relaxed">${escapeHtml(message)}</div>`;
+      container.appendChild(el);
+      lucide.createIcons();
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .2s ease'; setTimeout(() => el.remove(), 220); }, 3200);
+    }
+
+    function setBtnLoading(btn, loading, loadingText) {
+      if (!btn) return;
+      if (loading) {
+        btn.dataset.original = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<svg class="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg><span>${escapeHtml(loadingText || 'Please wait...')}</span>`;
+      } else {
+        btn.disabled = false;
+        if (btn.dataset.original) btn.innerHTML = btn.dataset.original;
+        lucide.createIcons();
+      }
+    }
+
+    function togglePassword() {
+      const input = document.getElementById('auth-password');
+      const eye = document.getElementById('pw-eye');
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      if (eye) eye.setAttribute('data-lucide', show ? 'eye-off' : 'eye');
+      lucide.createIcons();
+    }
+
+    function checkAuth() {
+      const savedToken = localStorage.getItem('gojo_token');
+      if (savedToken) {
+        fetch('/api/auth/me', { headers: { 'Authorization': 'Bearer ' + savedToken } })
+          .then(r => r.json())
+          .then(data => {
+            if (data.status === 'ok') { currentUser = data.user; onLoginSuccess(); }
+            else { showAuthView(); }
+          })
+          .catch(() => showAuthView());
+      } else {
+        showAuthView();
+      }
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isLogin = mode === 'login';
+      document.getElementById('auth-title').innerText = isLogin ? 'Welcome to Guild Glory' : 'Create New Account';
+      document.getElementById('auth-subtitle').innerText = isLogin ? 'Sign in to manage your automated squad glory farm' : 'Create your account to start using Guild Glory.';
+      document.getElementById('auth-submit-btn').innerHTML = isLogin
+        ? '<span>Sign In</span><i data-lucide="arrow-right" class="w-4 h-4"></i>'
+        : '<span>Create Account</span><i data-lucide="user-plus" class="w-4 h-4"></i>';
+      document.getElementById('auth-toggle-prompt').innerText = isLogin ? "Don't have an account?" : "Already have an account?";
+      document.getElementById('auth-toggle-btn').innerText = isLogin ? "Create an account" : "Sign In";
+      lucide.createIcons();
+    }
+
+    function toggleAuthMode() { setAuthMode(authMode === 'login' ? 'register' : 'login'); }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('auth-submit-btn');
+      const u = document.getElementById('auth-username').value.trim();
+      const p = document.getElementById('auth-password').value.trim();
+
+      if (u.length < 3) { showToast('Username must be at least 3 characters.', 'error'); return; }
+      if (p.length < 4) { showToast('Password must be at least 4 characters.', 'error'); return; }
+
+      const doAuth = async (mode) => {
+        const url = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: u, password: p })
+        });
+        const data = await res.json().catch(() => ({}));
+        return { res, data };
+      };
+
+      try {
+        setBtnLoading(btn, true, authMode === 'login' ? 'Signing in...' : 'Creating account...');
+        let { res, data } = await doAuth(authMode);
+
+        if (authMode === 'login' && res.status === 404 && data && data.code === 'ACCOUNT_NOT_FOUND') {
+          setAuthMode('register');
+          document.getElementById('auth-username').value = u;
+          document.getElementById('auth-password').value = p;
+          lucide.createIcons();
+          showToast('Account nahi mila — sign up form me le gaye. Create Account dabao.', 'info');
+          return;
+        }
+
+        if (res.ok && data.status === 'ok') {
+          localStorage.setItem('gojo_token', data.token);
+          currentUser = data.user;
+          showToast(authMode === 'login' ? 'Welcome back!' : 'Account created successfully.', 'success');
+          onLoginSuccess();
+        } else {
+          const detail = data.detail || (authMode === 'login' ? 'Login failed' : 'Registration failed');
+          showToast(detail, 'error');
+          if (authMode === 'login' && String(detail).toLowerCase().includes('invalid')) {
+            setTimeout(() => {
+              if (confirm("Password galat hai ya account issue hai. Naya account create karna hai?")) setAuthMode('register');
+            }, 150);
+          }
+        }
+      } catch (err) {
+        showToast('Network error: ' + err.message, 'error');
+      } finally {
+        setBtnLoading(btn, false);
+        if (authMode === 'login') btn.innerHTML = '<span>Sign In</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
+        else btn.innerHTML = '<span>Create Account</span><i data-lucide="user-plus" class="w-4 h-4"></i>';
+        lucide.createIcons();
+      }
+    }
+
+    function onLoginSuccess() {
+      document.getElementById('view-auth').classList.add('hidden');
+      document.getElementById('nav-user-area').classList.remove('hidden');
+      document.getElementById('nav-user-area').classList.add('flex');
+      document.getElementById('mobile-nav').classList.remove('hidden');
+      document.getElementById('user-display-name').innerText = currentUser.username;
+      document.getElementById('user-token-count').innerText = currentUser.tokens;
+
+      const adminBtn = document.getElementById('tab-btn-admin');
+      const adminBtnM = document.getElementById('tab-btn-admin-m');
+      const isAdmin = currentUser && currentUser.role === 'admin';
+      [adminBtn, adminBtnM].forEach(btn => {
+        if (!btn) return;
+        btn.style.display = isAdmin ? 'inline-flex' : 'none';
+        btn.classList.toggle('hidden', !isAdmin);
+      });
+
+      switchTab('client');
+      startPolling();
+    }
+
+    function logout() {
+      localStorage.removeItem('gojo_token');
+      currentUser = null;
+      if (pollInterval) clearInterval(pollInterval);
+      if (launchPollTimer) clearInterval(launchPollTimer);
+      showToast('Signed out successfully.', 'info');
+      setTimeout(() => location.reload(), 350);
+    }
+
+    function showAuthView() {
+      document.getElementById('view-auth').classList.remove('hidden');
+      const nav = document.getElementById('nav-user-area');
+      nav.classList.add('hidden'); nav.classList.remove('flex');
+      document.getElementById('mobile-nav').classList.add('hidden');
+      ['view-client','view-coupons','view-admin'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      ['tab-btn-admin','tab-btn-admin-m'].forEach(id => { const b=document.getElementById(id); if(b){b.classList.add('hidden'); b.style.display='none';}});
+    }
+
+    function switchTab(tab) {
+      const isAdmin = currentUser && currentUser.role === 'admin';
+      if (tab === 'admin' && !isAdmin) tab = 'client';
+      currentTab = tab;
+
+      ['client','coupons','admin'].forEach(t => {
+        const view = document.getElementById('view-' + t);
+        const btn = document.getElementById('tab-btn-' + t);
+        const btnM = document.getElementById('tab-btn-' + t + '-m');
+        const show = (t === tab) && (t !== 'admin' || isAdmin);
+        if (view) view.classList.toggle('hidden', !show);
+        if (btn) {
+          if (t === 'admin' && !isAdmin) { btn.style.display='none'; btn.classList.add('hidden'); }
+          btn.classList.toggle('active', t === tab);
+        }
+        if (btnM) {
+          if (t === 'admin' && !isAdmin) { btnM.style.display='none'; btnM.classList.add('hidden'); }
+          else { btnM.style.display=''; btnM.classList.toggle('hidden', false); }
+          btnM.classList.toggle('active', t === tab);
+        }
+      });
+      lucide.createIcons();
+      if (tab === 'client') loadClientTasks();
+      if (tab === 'admin' && isAdmin) loadAdminData();
+    }
+
+    function getTokenHeader() {
+      return { 'Authorization': 'Bearer ' + localStorage.getItem('gojo_token'), 'Content-Type': 'application/json' };
+    }
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, { headers: { ...getTokenHeader(), ...(options.headers || {}) }, ...options });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || data.message || 'Request failed');
+      return data;
+    }
+
+    function handleLaunchSquad(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-launch-squad');
+      const region = document.getElementById('squad-region').value;
+      const guild_id = document.getElementById('squad-guild-id').value.trim();
+      const guild_name = (document.getElementById('squad-guild-name')?.value || '').trim();
+
+      if (!/^\d+$/.test(guild_id)) { showToast('Guild ID sirf numbers me hona chahiye.', 'error'); return; }
+      if ((currentUser?.tokens ?? 0) < 1) { showToast('Insufficient tokens. Kam se kam 1 token chahiye.', 'error'); return; }
+
+      openLaunchProgressModal(guild_id, region, guild_name);
+      setBtnLoading(btn, true, 'Launching...');
+
+      fetch('/api/client/launch-squad', {
+        method: 'POST',
+        headers: getTokenHeader(),
+        body: JSON.stringify({ region, guild_id, guild_name })
+      })
+      .then(r => r.json().then(data => ({ ok: r.ok, data })))
+      .then(({ ok, data }) => {
+        if (ok && data.status === 'ok') {
+          showToast('Squad launch started.', 'success');
+          pollLaunchProgress(data.task.id, guild_id);
+          loadClientTasks();
+        } else {
+          closeLaunchProgressModal();
+          showToast(data.detail || 'Launch failed', 'error');
+        }
+      })
+      .catch(err => { closeLaunchProgressModal(); showToast('Network error: ' + err.message, 'error'); })
+      .finally(() => setBtnLoading(btn, false));
+    }
+
+    function openLaunchProgressModal(guildId, region) {
+      const modal = document.getElementById('launch-progress-modal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+      document.getElementById('modal-gen-count').innerText = 'Generating 4 accounts...';
+      for (let i = 1; i <= 4; i++) {
+        const slot = document.getElementById(`modal-slot-${i}`);
+        slot.className = 'p-3 rounded-2xl border border-slate-200 bg-slate-50 text-xs flex items-center gap-2.5';
+        slot.innerHTML = i === 1
+          ? `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0"></span><span class="text-slate-600 font-semibold truncate">Bot 1 (Leader) preparing...</span>`
+          : `<span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span><span class="text-slate-400 font-semibold truncate">Bot ${i} waiting...</span>`;
+      }
+      const guildStep = document.getElementById('modal-guild-step');
+      guildStep.className = 'p-4 rounded-2xl border border-slate-200 bg-slate-50 flex items-start gap-3';
+      document.getElementById('modal-guild-icon').className = 'w-10 h-10 bg-slate-200 text-slate-500 rounded-xl flex items-center justify-center shrink-0';
+      document.getElementById('modal-guild-status').innerText = `Preparing join request for Guild ID ${guildId}...`;
+      const matchStep = document.getElementById('modal-match-step');
+      matchStep.className = 'p-4 rounded-2xl border border-slate-200 bg-slate-50 flex items-start gap-3';
+      document.getElementById('modal-match-icon').className = 'w-10 h-10 bg-slate-200 text-slate-500 rounded-xl flex items-center justify-center shrink-0';
+      document.getElementById('modal-match-status').innerText = 'Pending squad formation...';
+      const btn = document.getElementById('modal-close-btn');
+      btn.disabled = true;
+      btn.className = 'w-full py-3.5 bg-slate-100 text-slate-400 font-extrabold rounded-2xl text-sm transition cursor-not-allowed border border-slate-200';
+      btn.innerHTML = 'Generating Squad...';
+      lucide.createIcons();
+    }
+
+    function closeLaunchProgressModal() {
+      if (launchPollTimer) { clearInterval(launchPollTimer); launchPollTimer = null; }
+      const modal = document.getElementById('launch-progress-modal');
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+      loadClientTasks();
+    }
+
+    function pollLaunchProgress(taskId, guildId) {
+      if (launchPollTimer) clearInterval(launchPollTimer);
+      launchPollTimer = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/client/task/${taskId}`, { headers: getTokenHeader() });
+          const data = await res.json();
+          if (!data || !data.task) return;
+          const t = data.task;
+          const accs = safeJsonParse(t.accounts_json, []);
+
+          if (accs.length > 0) {
+            document.getElementById('modal-gen-count').innerText = `${accs.length}/4 accounts ready`;
+            for (let i = 0; i < 4; i++) {
+              const slot = document.getElementById(`modal-slot-${i + 1}`);
+              if (!slot) continue;
+              if (i < accs.length) {
+                const a = accs[i] || {};
+                slot.className = 'p-3 rounded-2xl border border-emerald-200 bg-emerald-50 text-xs flex items-center justify-between gap-2';
+                slot.innerHTML = `
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                    <span class="font-extrabold text-slate-800 truncate">${escapeHtml(a.name || 'Bot')}</span>
+                    ${a.is_leader ? '<span class="text-[9px] bg-amber-100 text-amber-800 font-extrabold px-1.5 py-0.5 rounded">LEAD</span>' : ''}
+                  </div>
+                  <span class="text-slate-400 font-mono text-[10px] shrink-0">UID:${escapeHtml(a.uid || '---')}</span>`;
+              } else if (i === accs.length) {
+                slot.className = 'p-3 rounded-2xl border border-amber-200 bg-amber-50/70 text-xs flex items-center gap-2.5';
+                slot.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0"></span><span class="text-amber-800 font-semibold truncate">Bot ${i + 1} generating...</span>`;
+              } else {
+                slot.className = 'p-3 rounded-2xl border border-slate-200 bg-slate-50 text-xs flex items-center gap-2.5';
+                slot.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span><span class="text-slate-400 font-semibold truncate">Bot ${i + 1} waiting...</span>`;
+              }
+            }
+          }
+
+          if (t.status === 'joining' || (t.log_message && String(t.log_message).toLowerCase().includes('guild')) || t.status === 'running' || t.status === 'matching') {
+            const guildStep = document.getElementById('modal-guild-step');
+            guildStep.className = 'p-4 rounded-2xl border border-emerald-200 bg-emerald-50 flex items-start gap-3';
+            document.getElementById('modal-guild-icon').className = 'w-10 h-10 bg-emerald-100 text-emerald-700 rounded-xl flex items-center justify-center shrink-0';
+            document.getElementById('modal-guild-status').innerText = `Join requests dispatched to Guild ${guildId}.`;
+          }
+
+          if (t.status === 'running' || t.status === 'matching') {
+            const matchStep = document.getElementById('modal-match-step');
+            matchStep.className = 'p-4 rounded-2xl border border-indigo-200 bg-indigo-50 flex items-start gap-3';
+            document.getElementById('modal-match-icon').className = 'w-10 h-10 bg-indigo-100 text-indigo-700 rounded-xl flex items-center justify-center shrink-0';
+            document.getElementById('modal-match-status').innerText = 'Squad is live. Matchmaking and Homer skill are active.';
+            const btn = document.getElementById('modal-close-btn');
+            btn.disabled = false;
+            btn.className = 'w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-2xl text-sm transition shadow-lg shadow-emerald-200 cursor-pointer flex items-center justify-center gap-2';
+            btn.innerHTML = '<span>Open Live Monitor</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
+            lucide.createIcons();
+            clearInterval(launchPollTimer); launchPollTimer = null;
+            loadClientTasks();
+          }
+
+          if (t.status === 'failed') {
+            clearInterval(launchPollTimer); launchPollTimer = null;
+            showToast(t.log_message || 'Squad failed to start.', 'error');
+            const btn = document.getElementById('modal-close-btn');
+            btn.disabled = false;
+            btn.className = 'w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-extrabold rounded-2xl text-sm transition cursor-pointer';
+            btn.innerHTML = 'Close';
+          }
+        } catch (e) { /* silent poll retry */ }
+      }, 900);
+    }
+
+    function formatDuration(totalSeconds) {
+      const s = Math.max(0, parseInt(totalSeconds, 10) || 0);
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+    }
+
+    function safeJsonParse(str, fallback = []) {
+      try { return JSON.parse(str || '[]'); } catch (e) { return fallback; }
+    }
+
+    function loadClientTasks() {
+      fetch('/api/client/status', { headers: getTokenHeader() })
+        .then(r => r.json())
+        .then(data => {
+          if (data.status === 'ok') {
+            if (data.tokens !== undefined) {
+              document.getElementById('user-token-count').innerText = data.tokens;
+              if (currentUser) currentUser.tokens = data.tokens;
+            }
+            renderTasks(data.tasks || []);
+          }
+        })
+        .catch(() => {});
+    }
+
+    function renderTasks(tasks) {
+      const container = document.getElementById('tasks-list');
+      const activeTasks = (tasks || []).filter(t => t.status !== 'failed');
+      tasksCache = activeTasks;
+      if (!activeTasks.length) {
+        container.innerHTML = `
+          <div class="text-center py-14 px-6 text-slate-400">
+            <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="inbox" class="w-6 h-6 text-slate-400"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-500">No active squads yet</p>
+            <p class="text-xs text-slate-400 mt-1">Launch your first squad from the panel on the left.</p>
+          </div>`;
+        lucide.createIcons();
+        return;
+      }
+
+      container.innerHTML = activeTasks.map(t => {
+        const isRunning = t.status !== 'completed' && t.status !== 'failed';
+        const accounts = safeJsonParse(t.accounts_json, []);
+        const telem = t.telemetry || {};
+        const roundNum = telem.round || 1;
+        const guildDisplayName = t.guild_name || `Guild #${t.guild_id}`;
+        const statusLabel = isRunning ? `RUNNING · ROUND ${roundNum}` : (t.status === 'completed' ? 'AUTO-STOPPED' : String(t.status || '').toUpperCase());
+        const statusClass = t.status === 'completed'
+          ? 'bg-slate-100 text-slate-700 border-slate-200'
+          : (t.status === 'failed' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200');
+        const dot = isRunning ? '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>' : '';
+
+        return `
+          <div class="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
+            <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-4 border-b border-slate-100">
+              <div class="flex items-start gap-3 min-w-0">
+                <div class="w-12 h-12 rounded-2xl bg-cyan-400/10 text-cyan-300 border border-cyan-400/20 flex items-center justify-center shrink-0">
+                  <i data-lucide="crown" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h4 class="text-lg font-extrabold text-slate-900 tracking-tight truncate">${escapeHtml(guildDisplayName)}</h4>
+                    <button onclick="promptEditGuildName(${Number(t.id)})" title="Edit guild name" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-indigo-600 flex items-center justify-center transition">
+                      <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 mt-1 font-medium">
+                    <span>Guild ID: <span class="font-mono font-bold text-slate-700">${escapeHtml(t.guild_id)}</span></span>
+                    <span class="text-slate-300">•</span>
+                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-extrabold text-[10px] uppercase tracking-wide">${escapeHtml(t.region)} Server</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-extrabold border ${statusClass}">${dot}${escapeHtml(statusLabel)}</span>
+                ${isRunning && telem.remaining_seconds != null ? `<span class="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-100 px-2.5 py-1.5 rounded-full">Auto-stop ${escapeHtml(formatDuration(telem.remaining_seconds))}</span>` : ''}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+              <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
+                <p class="kpi-label">Total Glory</p>
+                <p class="mt-1.5 text-xl font-extrabold text-emerald-600">+${Number(t.glory_gained || 0)}</p>
+              </div>
+              <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
+                <p class="kpi-label">Current Round</p>
+                <p class="mt-1.5 text-xl font-extrabold text-indigo-700">#${Number(roundNum)}</p>
+              </div>
+              <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
+                <p class="kpi-label">Homer Drone</p>
+                <p class="mt-1.5 text-sm font-extrabold text-slate-800 flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Active (5506)</p>
+              </div>
+              <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
+                <p class="kpi-label">Game Stream</p>
+                <p class="mt-1.5 text-sm font-extrabold text-slate-800 font-mono">${escapeHtml(telem.ping_ms || 36)}ms <span class="text-slate-400 font-sans font-semibold">/</span> ${escapeHtml(telem.packets || 380)} pkts</p>
+              </div>
+            </div>
+
+            ${accounts.length ? `
+              <div class="mt-5">
+                <div class="flex items-center justify-between gap-3 mb-2.5">
+                  <p class="text-[11px] font-extrabold tracking-wider text-slate-500 uppercase">Squad Roster (4 Bots)</p>
+                  <p class="text-[11px] font-bold text-indigo-600">Fast auto-queue enabled</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                  ${accounts.map((a, idx) => `
+                    <div class="p-3.5 bg-white rounded-2xl border border-slate-200">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                          <span class="font-extrabold text-slate-900 text-sm truncate">${escapeHtml(a.name || ('Bot ' + (idx + 1)))}</span>
+                        </div>
+                        ${a.is_leader ? '<span class="text-[9px] bg-amber-100 text-amber-800 font-extrabold px-1.5 py-0.5 rounded">LEAD</span>' : `<span class="text-[9px] bg-slate-100 text-slate-600 font-bold px-1.5 py-0.5 rounded">SLOT ${idx + 1}</span>`}
+                      </div>
+                      <div class="mt-2 flex items-center justify-between gap-2 text-[11px]">
+                        <span class="font-mono text-slate-500 truncate">UID: ${escapeHtml(a.uid || '---')}</span>
+                        <span class="text-emerald-700 font-bold shrink-0">Active</span>
+                      </div>
+                    </div>`).join('')}
+                </div>
+              </div>` : ''}
+
+            <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full ${isRunning ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'} shrink-0"></span>
+                <span class="text-sm text-slate-700 font-medium truncate">${escapeHtml(t.log_message || 'Matchmaking active...')}</span>
+              </div>
+              <span class="text-[11px] text-slate-400 font-mono shrink-0">${escapeHtml(t.updated_at || t.created_at || '')}</span>
+            </div>
+
+            <div class="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span class="text-xs text-slate-500 font-medium">Auto-stops by configured limit (24H default)</span>
+              <button onclick="deleteSquad(${Number(t.id)})" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 text-rose-700 hover:bg-rose-100 text-sm font-extrabold transition border border-rose-200">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                <span>Delete Squad</span>
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    async function deleteSquad(taskId) {
+      if (!confirm(`Stop and delete Squad #${taskId}? This will remove its 4 bot accounts.`)) return;
+      try {
+        const data = await apiFetch(`/api/client/task/${taskId}`, { method: 'DELETE' });
+        showToast(data.message || 'Squad deleted successfully.', 'success');
+        loadClientTasks();
+        loadSquadHistory();
+        if (currentTab === 'admin') loadAdminData();
+      } catch (err) {
+        showToast(err.message || 'Delete failed', 'error');
+      }
+    }
+
+    async function promptEditGuildName(taskId) {
+      const task = tasksCache.find(t => Number(t.id) === Number(taskId));
+      const currentName = task?.guild_name || '';
+      const newName = prompt('Enter new guild display name:', currentName);
+      if (newName === null) return;
+      const trimmed = newName.trim();
+      if (!trimmed || trimmed === currentName) return;
+      try {
+        await apiFetch(`/api/client/task/${taskId}/guild-name`, {
+          method: 'PATCH',
+          body: JSON.stringify({ guild_name: trimmed })
+        });
+        showToast('Guild name updated.', 'success');
+        loadClientTasks();
+      } catch (err) {
+        showToast(err.message || 'Update failed', 'error');
+      }
+    }
+
+    function openSquadHistoryModal() {
+      const modal = document.getElementById('squad-history-modal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+      loadSquadHistory();
+    }
+    function closeSquadHistoryModal() {
+      const modal = document.getElementById('squad-history-modal');
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+    }
+
+    async function loadSquadHistory() {
+      const listEl = document.getElementById('history-squads-list');
+      listEl.innerHTML = '<div class="text-center py-10 text-slate-400 text-sm">Loading history...</div>';
+      try {
+        const data = await apiFetch('/api/client/history');
+        const history = data.history || [];
+        if (!history.length) {
+          listEl.innerHTML = '<div class="text-center py-10 text-slate-400 text-sm">No squad history available yet.</div>';
+          return;
+        }
+        listEl.innerHTML = history.map(t => {
+          const accs = safeJsonParse(t.accounts_json, []);
+          const gName = t.guild_name || ('Guild #' + t.guild_id);
+          const badge = t.status === 'completed' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : t.status === 'failed' ? 'bg-rose-50 text-rose-700 border-rose-200'
+            : 'bg-indigo-50 text-indigo-700 border-indigo-200';
+          return `
+            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase border ${badge}">${escapeHtml(t.status || '')}</span>
+                    <span class="font-extrabold text-slate-800 truncate">👑 ${escapeHtml(gName)}</span>
+                    <span class="text-slate-400 font-mono text-[11px]">(ID: ${escapeHtml(t.guild_id)} • ${escapeHtml(t.region)})</span>
+                  </div>
+                  <p class="text-slate-500 text-xs mt-2 leading-relaxed break-words">${escapeHtml(t.log_message || 'No log message.')}</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-slate-400 text-[11px] font-medium">${escapeHtml(t.created_at || '')}</span>
+                  <button onclick="deleteSquad(${Number(t.id)})" class="w-9 h-9 rounded-xl bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 flex items-center justify-center transition">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+              ${accs.length ? `<div class="flex flex-wrap gap-1.5">${accs.map(a => `<span class="bg-white px-2 py-1 rounded-lg border border-slate-200 text-[10px] font-mono text-slate-600">UID: ${escapeHtml(a.uid)}</span>`).join('')}</div>` : ''}
+            </div>`;
+        }).join('');
+        lucide.createIcons();
+      } catch (e) {
+        listEl.innerHTML = '<div class="text-center py-10 text-rose-500 text-sm font-semibold">Failed to load history.</div>';
+      }
+    }
+
+    async function handleRedeemCoupon(e) {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const code = document.getElementById('redeem-code').value.trim();
+      if (!code) { showToast('Coupon code enter karo.', 'error'); return; }
+      try {
+        setBtnLoading(btn, true, 'Redeeming...');
+        const data = await apiFetch('/api/client/redeem-coupon', { method: 'POST', body: JSON.stringify({ code }) });
+        showToast(data.message || 'Coupon redeemed successfully.', 'success');
+        document.getElementById('redeem-code').value = '';
+        if (data.new_balance !== undefined) {
+          document.getElementById('user-token-count').innerText = data.new_balance;
+          if (currentUser) currentUser.tokens = data.new_balance;
+        }
+        loadClientTasks();
+      } catch (err) {
+        showToast(err.message || 'Redeem failed', 'error');
+      } finally {
+        setBtnLoading(btn, false);
+      }
+    }
+
+    async function handleConvertPoints(e) {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const points = parseInt(document.getElementById('convert-points-input').value, 10);
+      if (!points || points < 1) { showToast('Valid points enter karo.', 'error'); return; }
+      try {
+        setBtnLoading(btn, true, 'Generating...');
+        const data = await apiFetch('/api/client/convert-points', { method: 'POST', body: JSON.stringify({ points }) });
+        document.getElementById('new-coupon-alert').classList.remove('hidden');
+        document.getElementById('new-coupon-code').innerText = data.coupon.code;
+        document.getElementById('convert-points-input').value = '';
+        showToast('Voucher code generate ho gaya.', 'success');
+        loadClientTasks();
+      } catch (err) {
+        showToast(err.message || 'Convert failed', 'error');
+      } finally {
+        setBtnLoading(btn, false);
+      }
+    }
+
+    async function copyGeneratedCoupon() {
+      const code = document.getElementById('new-coupon-code').innerText.trim();
+      if (!code) return;
+      try { await navigator.clipboard.writeText(code); showToast('Voucher copied.', 'success'); }
+      catch { showToast('Copy failed. Manually copy kar lo.', 'error'); }
+    }
+
+    function loadAdminData() {
+      fetch('/api/admin/telemetry', { headers: getTokenHeader() })
+        .then(r => r.json())
+        .then(data => {
+          if (data.status === 'ok') {
+            document.getElementById('adm-active-bots').innerText = data.active_bots ?? 0;
+            document.getElementById('adm-active-squads').innerText = data.active_squads ?? 0;
+            document.getElementById('adm-total-glory').innerText = '+' + (data.total_glory_farmed ?? 0);
+            const ram = data.system_ram_mb || {};
+            document.getElementById('adm-ram-usage').innerText = (ram.used ?? '--') + ' MB';
+            document.getElementById('adm-cpu-usage').innerText = 'CPU: ' + (data.system_cpu_percent ?? '--') + '%';
+            renderAdminGuildsTable(data.guilds_boosted || []);
+            renderAdminMasterSquadsTable(data.active_tasks || []);
+          }
+        }).catch(() => {});
+
+      fetch('/api/admin/users', { headers: getTokenHeader() })
+        .then(r => r.json())
+        .then(data => {
+          if (data.status === 'ok') {
+            adminUsersCache = data.users || [];
+            renderAdminUsersTable(adminUsersCache);
+          }
+        }).catch(() => {});
+    }
+
+    function renderAdminGuildsTable(guilds) {
+      const tbody = document.getElementById('admin-guilds-table');
+      const badge = document.getElementById('adm-guild-count-badge');
+      if (badge) badge.innerText = `${guilds.length} Guild${guilds.length === 1 ? '' : 's'} Boosting`;
+      if (!guilds.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-10 text-slate-400 text-sm">No active guilds boosting right now</td></tr>';
+        return;
+      }
+      tbody.innerHTML = guilds.map(g => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3.5 px-4 font-bold text-slate-900">
+            <div class="flex items-center gap-2"><span class="text-amber-500">👑</span><span class="truncate">${escapeHtml(g.guild_name)}</span></div>
+          </td>
+          <td class="py-3.5 px-4 font-mono text-slate-600 text-xs">${escapeHtml(g.guild_id)}</td>
+          <td class="py-3.5 px-4"><span class="px-2 py-1 rounded-md bg-slate-100 text-slate-700 font-extrabold text-[10px] uppercase">${escapeHtml(g.region)}</span></td>
+          <td class="py-3.5 px-4 font-bold text-indigo-700">${Number(g.squads_count || 0)} <span class="text-slate-400 font-semibold">(${Number(g.squads_count || 0) * 4} bots)</span></td>
+          <td class="py-3.5 px-4 font-extrabold text-emerald-600">+${Number(g.glory_gained || 0)}</td>
+          <td class="py-3.5 px-4 text-right"><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>ACTIVE</span></td>
+        </tr>`).join('');
+    }
+
+    function renderAdminMasterSquadsTable(tasks) {
+      const tbody = document.getElementById('admin-master-squads-table');
+      const badge = document.getElementById('adm-squad-count-badge');
+      if (badge) badge.innerText = `${tasks.length} Active`;
+      if (!tasks.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-10 text-slate-400 text-sm">No active squads running</td></tr>';
+        return;
+      }
+      tbody.innerHTML = tasks.map(t => {
+        const telem = t.telemetry || {};
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-4 font-mono text-slate-500 text-xs">#${escapeHtml(t.id)}</td>
+            <td class="py-3.5 px-4 font-bold text-slate-800">${escapeHtml(t.username || 'User #' + t.user_id)}</td>
+            <td class="py-3.5 px-4 font-semibold text-slate-900">
+              <div class="flex flex-col">
+                <span>👑 ${escapeHtml(t.guild_name || 'Guild #' + t.guild_id)}</span>
+                <span class="text-slate-400 text-[11px] font-mono">${escapeHtml(t.guild_id)}</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 font-bold text-indigo-600">Round #${escapeHtml(telem.round || 1)}</td>
+            <td class="py-3.5 px-4 font-extrabold text-emerald-600">+${Number(t.glory_gained || 0)}</td>
+            <td class="py-3.5 px-4 text-right">
+              <button onclick="deleteSquad(${Number(t.id)})" class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold rounded-xl transition border border-rose-200">Terminate</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderAdminUsersTable(users) {
+      const tbody = document.getElementById('admin-users-table');
+      if (!users.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-10 text-slate-400 text-sm">No matching users found</td></tr>';
+        return;
+      }
+      tbody.innerHTML = users.map(u => `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-3.5 px-4 font-mono text-slate-500 text-xs">#${escapeHtml(u.id)}</td>
+          <td class="py-3.5 px-4 font-bold text-slate-800">${escapeHtml(u.username)}</td>
+          <td class="py-3.5 px-4">
+            <span class="inline-flex px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase ${u.role === 'admin' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}">${escapeHtml(u.role)}</span>
+          </td>
+          <td class="py-3.5 px-4 font-extrabold text-slate-900 text-base">${Number(u.tokens ?? 0)}</td>
+          <td class="py-3.5 px-4">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="adminAdjustTokens(${Number(u.id)}, 1)" class="px-2 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-extrabold rounded-lg border border-emerald-100">+1</button>
+              <button onclick="adminAdjustTokens(${Number(u.id)}, 5)" class="px-2 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-extrabold rounded-lg border border-emerald-100">+5</button>
+              <button onclick="adminAdjustTokens(${Number(u.id)}, 10)" class="px-2 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-extrabold rounded-lg border border-emerald-100">+10</button>
+              <span class="text-slate-300 mx-0.5">|</span>
+              <button onclick="adminAdjustTokens(${Number(u.id)}, -1)" class="px-2 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-extrabold rounded-lg border border-amber-100">-1</button>
+              <button onclick="adminAdjustTokens(${Number(u.id)}, -5)" class="px-2 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-extrabold rounded-lg border border-amber-100">-5</button>
+            </div>
+          </td>
+          <td class="py-3.5 px-4">
+            <div class="flex items-center justify-end gap-1.5 flex-wrap">
+              <button onclick="adminCustomAdjustPrompt(${Number(u.id)}, '${escapeHtml(u.username)}')" class="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold rounded-lg">Custom</button>
+              <button onclick="adminSetTokensPrompt(${Number(u.id)}, '${escapeHtml(u.username)}')" class="px-2.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-extrabold rounded-lg border border-indigo-100">Set</button>
+              <button onclick="adminResetPasswordPrompt(${Number(u.id)}, '${escapeHtml(u.username)}')" class="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold rounded-lg">Pwd</button>
+              ${u.role !== 'admin' ? `<button onclick="adminDeleteUser(${Number(u.id)})" class="px-2.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-extrabold rounded-lg border border-rose-100">Delete</button>` : ''}
+            </div>
+          </td>
+        </tr>`).join('');
+    }
+
+    function adminFilterUsers() {
+      const q = document.getElementById('admin-user-search').value.toLowerCase().trim();
+      if (!q) { renderAdminUsersTable(adminUsersCache); return; }
+      const filtered = adminUsersCache.filter(u => String(u.username || '').toLowerCase().includes(q) || String(u.id).includes(q));
+      renderAdminUsersTable(filtered);
+    }
+
+    async function adminAdjustTokens(userId, delta) {
+      try { await apiFetch('/api/admin/user/' + userId + '/tokens', { method: 'POST', body: JSON.stringify({ delta }) }); showToast(`Tokens ${delta > 0 ? '+' : ''}${delta} applied.`, 'success'); loadAdminData(); }
+      catch (err) { showToast(err.message || 'Adjust failed', 'error'); }
+    }
+
+    function adminCustomAdjustPrompt(userId, username) {
+      const val = prompt(`Enter points to add (+) or deduct (-) for ${username}:`, '10');
+      if (val === null) return;
+      const num = parseInt(val, 10);
+      if (Number.isNaN(num) || num === 0) { showToast('Invalid number.', 'error'); return; }
+      adminAdjustTokens(userId, num);
+    }
+
+    async function adminSetTokensPrompt(userId, username) {
+      const val = prompt(`Set exact token balance for ${username}:`, '0');
+      if (val === null) return;
+      const num = parseInt(val, 10);
+      if (Number.isNaN(num) || num < 0) { showToast('Invalid number.', 'error'); return; }
+      try { await apiFetch('/api/admin/user/' + userId + '/set-tokens', { method: 'POST', body: JSON.stringify({ tokens: num }) }); showToast('Token balance updated.', 'success'); loadAdminData(); }
+      catch (err) { showToast(err.message || 'Set failed', 'error'); }
+    }
+
+    async function adminResetPasswordPrompt(userId, username) {
+      const newPass = prompt(`Enter new password for ${username}:`);
+      if (newPass === null) return;
+      if (newPass.trim().length < 4) { showToast('Password must be at least 4 chars.', 'error'); return; }
+      try { const data = await apiFetch('/api/admin/user/' + userId + '/reset-password', { method: 'POST', body: JSON.stringify({ new_password: newPass.trim() }) }); showToast(data.message || 'Password reset.', 'success'); }
+      catch (err) { showToast(err.message || 'Password reset failed', 'error'); }
+    }
+
+    async function adminResetAllTokens() {
+      if (!confirm('Reset ALL non-admin users to 0 tokens?')) return;
+      try { const data = await apiFetch('/api/admin/reset-all-tokens', { method: 'POST' }); showToast(data.message || 'All tokens reset.', 'success'); loadAdminData(); }
+      catch (err) { showToast(err.message || 'Reset failed', 'error'); }
+    }
+
+    async function adminDeleteUser(userId) {
+      if (!confirm('Permanently delete user ID ' + userId + '?')) return;
+      try { await apiFetch('/api/admin/user/' + userId, { method: 'DELETE' }); showToast('User deleted.', 'success'); loadAdminData(); }
+      catch (err) { showToast(err.message || 'Delete failed', 'error'); }
+    }
+
+    async function handleBulkGenerateCoupons(e) {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const count = parseInt(document.getElementById('bulk-count').value, 10);
+      const points_each = parseInt(document.getElementById('bulk-points').value, 10);
+      const prefix = document.getElementById('bulk-prefix').value.trim();
+      try {
+        setBtnLoading(btn, true, 'Generating...');
+        const data = await apiFetch('/api/admin/coupons/bulk-generate', { method: 'POST', body: JSON.stringify({ count, points_each, prefix }) });
+        const codes = (data.coupons || []).map(c => c.code).join('\n');
+        document.getElementById('bulk-results-box').classList.remove('hidden');
+        document.getElementById('bulk-generated-count').innerText = data.count || (data.coupons || []).length;
+        document.getElementById('bulk-codes-area').value = codes;
+        showToast('Bulk coupons generated.', 'success');
+      } catch (err) { showToast(err.message || 'Bulk generate failed', 'error'); }
+      finally { setBtnLoading(btn, false); }
+    }
+
+    async function copyAllBulkCodes() {
+      const txt = document.getElementById('bulk-codes-area').value;
+      if (!txt.trim()) return;
+      try { await navigator.clipboard.writeText(txt); showToast('All codes copied.', 'success'); }
+      catch { showToast('Copy failed.', 'error'); }
+    }
+
+    let isPolling = false;
+    function startPolling() {
+      if (pollInterval) clearInterval(pollInterval);
+      pollInterval = setInterval(async () => {
+        if (document.hidden || isPolling || !currentUser) return;
+        isPolling = true;
+        try {
+          if (currentTab === 'client') await Promise.resolve(loadClientTasks());
+          if (currentTab === 'admin') await Promise.resolve(loadAdminData());
+        } finally { isPolling = false; }
+      }, 3500);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && currentUser) {
+        if (currentTab === 'client') loadClientTasks();
+        if (currentTab === 'admin') loadAdminData();
+      }
+    });
+  </script>
+</body>
+</html>

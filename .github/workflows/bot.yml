@@ -1,0 +1,99 @@
+name: Glory Telegram Bot
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: glory-telegram
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore encrypted state
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: python scripts/restore_state.py
+
+      - name: Write seed accounts
+        env:
+          SEED_ACCOUNTS_JSON: ${{ secrets.SEED_ACCOUNTS_JSON }}
+        run: |
+          python - <<'PY'
+          import json, os
+          raw = os.environ.get("SEED_ACCOUNTS_JSON", "").strip()
+          if not raw:
+              raise SystemExit("SEED_ACCOUNTS_JSON is missing")
+          data = json.loads(raw)
+          with open("engine/seed_accounts.json", "w", encoding="utf-8") as f:
+              json.dump(data, f)
+          print("Seed accounts written:", len(data) if isinstance(data, list) else "groups")
+          PY
+
+      - name: Run Telegram bot
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          ADMIN_ID: ${{ secrets.ADMIN_ID }}
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          RUN_MS: "20400000"
+          PYTHONUNBUFFERED: "1"
+        run: |
+          set -euo pipefail
+          python telegram_runner.py &
+          BOT_PID=$!
+          echo "bot pid=$BOT_PID"
+          while kill -0 "$BOT_PID" 2>/dev/null; do
+            sleep 180
+            python scripts/save_state.py || true
+            bash scripts/persist.sh || true
+          done
+          wait "$BOT_PID" || true
+          python scripts/save_state.py || true
+          bash scripts/persist.sh || true
+
+      - name: Final state save
+        if: ${{ always() }}
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: |
+          python scripts/save_state.py || true
+          bash scripts/persist.sh || true
+
+      - name: Re-dispatch next run
+        if: ${{ always() }}
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          if [ -z "${GH_PAT}" ]; then
+            echo "GH_PAT missing; 6h schedule will restart."
+            exit 0
+          fi
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${GH_PAT}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/bot.yml/dispatches" \
+            -d '{"ref":"main"}'
+          echo "Re-dispatch requested."
