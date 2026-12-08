@@ -1,0 +1,51 @@
+name: Fresh IND Squad
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Restore encrypted state
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: python scripts/restore_state.py
+      - name: Generate and join fresh IND squad
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          set +e
+          for proxy in             "http://20.235.56.94:8080"             "https://203.25.108.77:443"             "https://3.109.65.43:443"             "https://34.93.103.38:443"             "https://52.66.121.218:443"             "https://65.0.68.234:443"; do
+            echo "trying_proxy=$proxy"
+            GLORY_PROXY="$proxy" HTTP_PROXY="$proxy" HTTPS_PROXY="$proxy"               timeout 480 python scripts/fresh_ind_task.py
+            rc=$?
+            if [ "$rc" -eq 0 ]; then
+              echo "fresh_squad_ok proxy=$proxy"
+              exit 0
+            fi
+            echo "fresh_attempt_failed rc=$rc proxy=$proxy"
+          done
+          exit 1
+      - name: Save state
+        if: ${{ success() }}
+        env:
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: python scripts/save_state.py
+      - name: Persist state
+        if: ${{ success() }}
+        run: bash scripts/persist.sh
